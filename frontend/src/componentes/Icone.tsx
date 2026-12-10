@@ -8,6 +8,7 @@ const CAMINHOS = {
   enviar: "M4 12 20 4l-6 16-3-7-7-1Z",
   busca: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4",
   fechar: "M6 6l12 12M18 6 6 18",
+  automacoes: "M13 2 4 14h7l-1 8 9-12h-7l1-8Z",
   nota: "M5 4h14v12l-4 4H5V4Zm10 16v-4h4",
 } as const;
 

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import Icone from "../componentes/Icone";
 import { api } from "../lib/api";
 import { hora } from "../lib/formatar";
 import { useEmpresa } from "../lib/sessao";
+import type { FluxoCompleto } from "../lib/fluxo";
 import type { Mensagem } from "../lib/tipos";
 
 const CLIENTES = [
@@ -17,6 +19,9 @@ export default function SimuladorPage() {
   const [pessoa, setPessoa] = useState(CLIENTES[0]);
   const [texto, setTexto] = useState("");
   const cliente = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const fluxoId = params.get("fluxo");
+  const { data: fluxo } = useQuery({ queryKey: ["fluxo", fluxoId], queryFn: () => api<FluxoCompleto>(`/fluxos/${fluxoId}`), enabled: !!fluxoId });
   const { data: mensagens = [] } = useQuery({
     queryKey: ["celular", pessoa.telefone],
     queryFn: () => api<Mensagem[]>(`/simulador/mensagens?telefone=${pessoa.telefone}`),
@@ -27,12 +32,17 @@ export default function SimuladorPage() {
   }, [mensagens.length]);
 
   const enviar = useMutation({
-    mutationFn: (t: string) => api("/simulador/mensagens", { corpo: { ...pessoa, texto: t } }),
+    mutationFn: (t: string) => api("/simulador/mensagens", { corpo: { ...pessoa, texto: t, fluxoId: fluxoId ? Number(fluxoId) : undefined } }),
     onSuccess: () => {
       setTexto("");
       cliente.invalidateQueries({ queryKey: ["celular", pessoa.telefone] });
     },
   });
+  const reiniciar = useMutation({
+    mutationFn: () => api("/simulador/reiniciar", { corpo: { telefone: pessoa.telefone } }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ["celular", pessoa.telefone] }),
+  });
+
   function submeter(e: FormEvent) {
     e.preventDefault();
     if (texto.trim()) enviar.mutate(texto);
@@ -46,6 +56,19 @@ export default function SimuladorPage() {
         <p className="text-sm text-stone-500">
           Mande mensagens como se fosse um cliente no WhatsApp e acompanhe a conversa chegando no Atendimento. Útil para conferir o menu, as filas e a distribuição antes de ligar o número de verdade.
         </p>
+        {fluxo && (
+          <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm">
+            <p className="font-medium text-violet-800">Testando o rascunho de “{fluxo.nome}”</p>
+            <p className="mt-1 text-xs text-violet-700">A primeira mensagem inicia a automação, sem precisar publicar nem bater com o gatilho ou o público. Use “Nova conversa” para começar do zero.</p>
+            <div className="mt-2 flex gap-3 text-xs">
+              <Link to={`/automacoes/${fluxo.id}`} className="underline">Voltar ao editor</Link>
+              <button className="underline" onClick={() => setParams({})}>Sair do teste</button>
+            </div>
+          </div>
+        )}
+        <button className="botao-leve w-full" onClick={() => reiniciar.mutate()} disabled={reiniciar.isPending}>
+          Nova conversa deste cliente
+        </button>
         <div>
           <span className="rotulo">Falar como</span>
           <div className="space-y-1">

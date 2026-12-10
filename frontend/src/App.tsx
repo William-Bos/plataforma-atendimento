@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./componentes/Layout";
 import { api } from "./lib/api";
 import { useEmpresa, useSessao } from "./lib/sessao";
+import AutomacoesPage from "./paginas/AutomacoesPage";
+import EditorFluxoPage from "./paginas/EditorFluxoPage";
 import AtendimentoPage from "./paginas/AtendimentoPage";
 import ConfiguracoesPage from "./paginas/ConfiguracoesPage";
 import ContatosPage from "./paginas/ContatosPage";
@@ -28,6 +30,8 @@ export default function App() {
       <Route element={usuario ? <Layout /> : <Navigate to="/login" replace />}>
         <Route index element={<AtendimentoPage />} />
         <Route path="conversas/:id" element={<AtendimentoPage />} />
+        <Route path="automacoes" element={<AutomacoesPage />} />
+        <Route path="automacoes/:id" element={<EditorFluxoPage />} />
         <Route path="contatos" element={<ContatosPage />} />
         <Route path="equipe" element={<EquipePage />} />
         <Route path="configuracoes" element={<ConfiguracoesPage />} />

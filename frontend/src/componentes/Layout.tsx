@@ -34,6 +34,7 @@ export default function Layout() {
   if (!usuario) return null;
   const itens: { para: string; nome: string; icone: NomeIcone; gestao?: boolean; contador?: number }[] = [
     { para: "/", nome: "Atendimento", icone: "conversas", contador: naoLidas },
+    { para: "/automacoes", nome: "Automações", icone: "automacoes" },
     { para: "/contatos", nome: "Contatos", icone: "contatos" },
     { para: "/equipe", nome: "Equipe e filas", icone: "equipe" },
     { para: "/configuracoes", nome: "Configurações", icone: "ajustes", gestao: true },

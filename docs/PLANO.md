@@ -39,8 +39,8 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 ### Fase 3: Oficial + construtor de automações
 - [x] Motor de automações (backend): gatilhos, público por número/etiqueta, condição, loop, variáveis, esperar, etiquetar, webhook, transferir, encerrar — ver `docs/AUTOMACOES.md`
 - [x] Testes do motor (17 testes em `backend/tests/test_fluxos.py`)
-- [ ] Editor visual (React Flow) + tela de automações
-- [ ] Testar rascunho no simulador
+- [x] Editor visual (React Flow) + tela de automações
+- [x] Testar rascunho no simulador (?fluxo=ID)
 - [ ] Bloco "Responder com IA" (depende da IA da fase 2)
 - [ ] Edição Oficial: webhook da Cloud API, envio, modelos de mensagem, cadastro do número
 

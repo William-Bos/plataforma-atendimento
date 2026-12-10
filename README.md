@@ -47,3 +47,6 @@ Os nomes de empresas e pessoas nas telas são fictícios.
 ## Tecnologias
 
 Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, React 18, TypeScript, TanStack Query, Tailwind CSS 4, Docker e Caddy.
+
+## Abrir no VS Code
+Abra a pasta no VS Code e aceite as extensões recomendadas (`.vscode/extensions.json`). Leia o `CLAUDE.md`: ele tem o contexto completo para continuar com Claude Code ou Codex.
