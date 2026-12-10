@@ -57,6 +57,9 @@ class Empresa(Base):
     horario: Mapped[dict] = mapped_column(JSON, default=dict)
     mensagem_boas_vindas: Mapped[str] = mapped_column(Text)
     mensagem_fora_horario: Mapped[str] = mapped_column(Text)
+    # modo teste: nos canais reais, só os números da lista falam com a plataforma
+    modo_teste: Mapped[bool] = mapped_column(Boolean, default=False)
+    numeros_teste: Mapped[list[str]] = mapped_column(JSON, default=list)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 

@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import or_, select
 
@@ -7,6 +9,7 @@ from app.esquemas import (
     ContatoSaida,
     EmpresaEntrada,
     EmpresaSaida,
+    ModoTeste,
     RespostaRapidaEntrada,
     RespostaRapidaSaida,
 )
@@ -77,3 +80,21 @@ def apagar_resposta(resposta_id: int, banco: Banco, _: Gestor) -> None:
     if resposta:
         banco.delete(resposta)
         banco.commit()
+
+
+@rotas.get("/empresa/modo-teste")
+def ver_modo_teste(banco: Banco, _: Gestor) -> ModoTeste:
+    """Só a gestão vê: a lista de números não aparece na rota pública /empresa."""
+    empresa = banco.scalar(select(Empresa))
+    return ModoTeste(ativo=empresa.modo_teste, numeros=empresa.numeros_teste or [])
+
+
+@rotas.put("/empresa/modo-teste")
+def salvar_modo_teste(dados: ModoTeste, banco: Banco, _: Gestor) -> ModoTeste:
+    empresa = banco.scalar(select(Empresa))
+    numeros = list(dict.fromkeys(n.strip() for n in dados.numeros if len(re.sub(r"\D", "", n)) >= 8))
+    if dados.ativo and not numeros:
+        raise HTTPException(422, "Cadastre pelo menos um número liberado para ligar o modo teste")
+    empresa.modo_teste, empresa.numeros_teste = dados.ativo, numeros
+    banco.commit()
+    return ModoTeste(ativo=empresa.modo_teste, numeros=numeros)

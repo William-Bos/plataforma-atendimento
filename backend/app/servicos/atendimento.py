@@ -22,6 +22,7 @@ from app.modelos import (
     Fluxo,
     Mensagem,
     Presenca,
+    TipoCanal,
     TipoMensagem,
     Usuario,
 )
@@ -121,8 +122,20 @@ class Atendimento:
 
     # ---------- mensagem que chega do WhatsApp ----------
 
-    def receber(self, canal: Canal, telefone: str, nome: str, texto: str, fluxo_teste: Fluxo | None = None) -> Conversa:
-        contato = self.s.scalar(select(Contato).where(Contato.telefone == telefone))
+    def pode_receber(self, canal: Canal, telefone: str) -> bool:
+        """Modo teste: nos canais reais, só os números liberados falam com a plataforma."""
+        from app.servicos.fluxos import mesmo_numero
+
+        empresa = self.empresa()
+        if canal.tipo == TipoCanal.SIMULADO or not empresa.modo_teste:
+            return True
+        return any(mesmo_numero(telefone, n) for n in empresa.numeros_teste or [])
+
+    def receber(self, canal: Canal, telefone: str, nome: str, texto: str,
+                fluxo_teste: Fluxo | None = None) -> Conversa | None:
+        if not self.pode_receber(canal, telefone):
+            return None
+        contato =self.s.scalar(select(Contato).where(Contato.telefone == telefone))
         if contato is None:
             contato = Contato(telefone=telefone, nome=nome or telefone, criado_em=agora())
             self.s.add(contato)

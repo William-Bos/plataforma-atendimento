@@ -26,7 +26,7 @@ O cliente paga a própria IA (chave Groq/OpenAI dele; Ollama local opcional). Pr
 Login e perfis, primeira configuração guiada, filas e distribuição, caixa em tempo real, equipe, contatos, marca e horário, simulador, Docker + `instalar.sh`, CI.
 
 ### Fase 2: Conecta + IA + licença
-- [ ] Modo teste: lista de números que a plataforma atende (os outros são ignorados)
+- [x] Modo teste: lista de números que a plataforma atende (os outros são ignorados). Configurações > Modo teste; `Atendimento.pode_receber`; o simulador ignora o modo teste
 - [ ] Canal Conecta: serviço Node.js com Baileys (QR Code, reconexão, alerta de queda, "digitando…" e intervalo)
 - [ ] Redis e trabalhador de tarefas (hoje as esperas das automações rodam num laço dentro da API)
 - [ ] Assistentes de IA: prompt, tom, modelo, chave por empresa (`ProvedorIA`: Groq, OpenAI compatível, Ollama)

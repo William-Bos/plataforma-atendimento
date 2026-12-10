@@ -206,3 +206,8 @@ class Ativar(Modelo):
 
 class ReinicioSimulador(Modelo):
     telefone: str = Field(min_length=8, max_length=20)
+
+
+class ModoTeste(Modelo):
+    ativo: bool
+    numeros: list[str] = []

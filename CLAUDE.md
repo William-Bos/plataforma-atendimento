@@ -61,7 +61,8 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 ## Status e próximas fases
 - Fase 1 (feita): instalação guiada, filas/distribuição, caixa em tempo real, equipe, marca, simulador, Docker + instalar.sh
 - Fase 3 parcial (feita): motor de automações, API e editor visual (testar rascunho no simulador)
-- Fase 2 (falta): modo teste por lista de números; edição Conecta (serviço Node/Baileys com QR, reconexão, alerta, digitando/intervalo); Redis + worker; IAs configuráveis (provedor Groq/OpenAI-compatível/Ollama, base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho); licença Ed25519 offline; backup diário
+- Fase 2 (feito): modo teste por lista de números (`Empresa.modo_teste`, `numeros_teste`, rota `/api/empresa/modo-teste`, só gestão)
+- Fase 2 (falta): edição Conecta (serviço Node/Baileys com QR, reconexão, alerta, digitando/intervalo); Redis + worker; IAs configuráveis (provedor Groq/OpenAI-compatível/Ollama, base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho); licença Ed25519 offline; backup diário
 - Fase 3 (falta): bloco "Responder com IA"; edição Oficial (webhook Cloud API, envio, templates, configuração do número; túnel Cloudflare para testar local)
 - Fase 4: campanhas/importação, bloco de agenda, webhooks de saída/API/n8n, relatórios, botão de atualizar, modo multiempresa
 - Em aberto com William: nome do produto e das edições, começar pela Conecta (recomendado), licença mensal x vitalícia, chip de teste, conta Meta Business, chave Groq, cláusula de risco de banimento no contrato

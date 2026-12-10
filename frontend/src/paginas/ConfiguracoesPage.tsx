@@ -93,6 +93,7 @@ export default function ConfiguracoesPage() {
           {salvar.error && <span className="text-sm text-red-600">{salvar.error.message}</span>}
         </div>
       </form>
+      <ModoTeste />
       <RespostasRapidas />
     </div>
   );
@@ -143,6 +144,54 @@ function RespostasRapidas() {
         <button className="botao-leve">Adicionar</button>
       </form>
       {criar.error && <p className="text-sm text-red-600">{criar.error.message}</p>}
+    </section>
+  );
+}
+
+function ModoTeste() {
+  const cliente = useQueryClient();
+  const { data } = useQuery({ queryKey: ["modo-teste"], queryFn: () => api<{ ativo: boolean; numeros: string[] }>("/empresa/modo-teste") });
+  const [ativo, setAtivo] = useState(false);
+  const [numeros, setNumeros] = useState("");
+  useEffect(() => {
+    if (!data) return;
+    setAtivo(data.ativo);
+    setNumeros(data.numeros.join("\n"));
+  }, [data]);
+  const salvar = useMutation({
+    mutationFn: () =>
+      api<{ ativo: boolean; numeros: string[] }>("/empresa/modo-teste", {
+        metodo: "PUT",
+        corpo: { ativo, numeros: numeros.split(/[\n,;]/).map((n) => n.trim()).filter(Boolean) },
+      }),
+    onSuccess: (d) => cliente.setQueryData(["modo-teste"], d),
+  });
+
+  return (
+    <section className={`space-y-4 rounded-xl border bg-white p-6 ${ativo ? "border-amber-300" : "border-stone-200"}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Modo teste</h2>
+          <p className="text-sm text-stone-500">
+            Ligado, a plataforma só responde os números da lista. Mensagens de outros números são ignoradas e você continua respondendo essas pessoas pelo celular. Use para testar com seu número comercial só com conhecidos. O “Testar como cliente” funciona sempre.
+          </p>
+        </div>
+        <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
+          <input type="checkbox" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
+          {ativo ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+      <label className="block">
+        <span className="rotulo">Números liberados (um por linha, com DDD)</span>
+        <textarea className="campo font-mono" rows={4} value={numeros} onChange={(e) => setNumeros(e.target.value)} placeholder={"(11) 98888-7777\n21 97777-6666"} />
+      </label>
+      <div className="flex items-center gap-3">
+        <button className="botao" onClick={() => salvar.mutate()} disabled={salvar.isPending}>
+          Salvar modo teste
+        </button>
+        {salvar.isSuccess && <span className="text-sm text-emerald-700">Salvo.</span>}
+        {salvar.error && <span className="text-sm text-red-600">{salvar.error.message}</span>}
+      </div>
     </section>
   );
 }
