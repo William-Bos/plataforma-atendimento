@@ -1,3 +1,6 @@
+import asyncio
+import contextlib
+
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -5,15 +8,37 @@ from fastapi.responses import JSONResponse
 from app.config import configuracao
 from app.db import FabricaSessao
 from app.dependencias import usuario_pelo_token
-from app.rotas import acesso, cadastros, conversas, equipe, simulador
-from app.servicos.atendimento import ErroAtendimento
+from app.rotas import acesso, cadastros, conversas, equipe, fluxos, simulador
+from app.servicos import fluxos as motor_fluxos
+from app.servicos.atendimento import Atendimento, ErroAtendimento
 from app.tempo_real import central
 
-app = FastAPI(title="Plataforma de atendimento", version="0.1.0")
+
+def _retomar_esperas() -> None:
+    with FabricaSessao() as sessao:
+        motor_fluxos.retomar_esperas(Atendimento(sessao))
+
+
+async def _laco_de_esperas() -> None:
+    """Retoma as automações cuja espera terminou (a cada 5 s)."""
+    while True:
+        await asyncio.sleep(5)
+        with contextlib.suppress(Exception):  # um erro numa rodada não derruba as próximas
+            await asyncio.to_thread(_retomar_esperas)
+
+
+@contextlib.asynccontextmanager
+async def ciclo_de_vida(_: FastAPI):
+    tarefa = asyncio.create_task(_laco_de_esperas())
+    yield
+    tarefa.cancel()
+
+
+app = FastAPI(title="Plataforma de atendimento", version="0.1.0", lifespan=ciclo_de_vida)
 app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
-for modulo in (acesso, equipe, conversas, cadastros, simulador):
+for modulo in (acesso, equipe, conversas, cadastros, fluxos, simulador):
     app.include_router(modulo.rotas)
 
 

@@ -4,8 +4,8 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from app.dependencias import Banco, Logado
-from app.esquemas import MensagemSaida, MensagemSimulador
-from app.modelos import Canal, Contato, Conversa, Mensagem, TipoCanal, TipoMensagem
+from app.esquemas import MensagemSaida, MensagemSimulador, ReinicioSimulador
+from app.modelos import Canal, Contato, Conversa, Fluxo, Mensagem, TipoCanal, TipoMensagem
 from app.servicos.atendimento import Atendimento
 
 rotas = APIRouter(prefix="/api/simulador", tags=["simulador"])
@@ -16,8 +16,17 @@ def cliente_escreve(dados: MensagemSimulador, banco: Banco, _: Logado) -> dict:
     canal = banco.scalar(select(Canal).where(Canal.tipo == TipoCanal.SIMULADO))
     if canal is None:
         raise HTTPException(409, "O simulador está desligado nesta instalação")
-    conversa = Atendimento(banco).receber(canal, dados.telefone, dados.nome, dados.texto.strip())
+    fluxo = banco.get(Fluxo, dados.fluxo_id) if dados.fluxo_id else None
+    if dados.fluxo_id and fluxo is None:
+        raise HTTPException(404, "Automação não encontrada")
+    conversa = Atendimento(banco).receber(canal, dados.telefone, dados.nome, dados.texto.strip(), fluxo)
     return {"conversaId": conversa.id}
+
+
+@rotas.post("/reiniciar", status_code=204)
+def reiniciar(dados: ReinicioSimulador, banco: Banco, _: Logado) -> None:
+    """Fecha a conversa aberta deste número para testar de novo do começo."""
+    Atendimento(banco).reiniciar_simulacao(dados.telefone)
 
 
 @rotas.get("/mensagens")

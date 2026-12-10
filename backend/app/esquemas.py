@@ -155,6 +155,7 @@ class MensagemSimulador(Modelo):
     telefone: str = Field(min_length=8, max_length=20)
     nome: str = ""
     texto: str = Field(min_length=1, max_length=4000)
+    fluxo_id: int | None = None  # testa o rascunho desta automação, ignorando gatilho e público
 
 
 class RespostaRapidaSaida(Modelo):
@@ -166,3 +167,42 @@ class RespostaRapidaSaida(Modelo):
 class RespostaRapidaEntrada(Modelo):
     atalho: str = Field(min_length=1, max_length=40, pattern=r"^\S+$")
     texto: str = Field(min_length=1)
+
+
+class FluxoResumo(Modelo):
+    id: int
+    nome: str
+    descricao: str
+    ativo: bool
+    prioridade: int
+    gatilho: dict
+    publico: dict
+    versao: int
+    publicado_em_dia: bool = True  # False quando o rascunho tem mudanças não publicadas
+    atualizado_em: datetime
+
+
+class FluxoCompleto(FluxoResumo):
+    rascunho: dict
+
+
+class FluxoEntrada(Modelo):
+    nome: str = Field(min_length=2, max_length=120)
+    descricao: str = Field(default="", max_length=300)
+    prioridade: int = Field(default=0, ge=-100, le=100)
+    gatilho: dict = {}
+    publico: dict = {}
+    rascunho: dict | None = None
+
+
+class FluxoNovo(Modelo):
+    nome: str = Field(min_length=2, max_length=120)
+    descricao: str = Field(default="", max_length=300)
+
+
+class Ativar(Modelo):
+    ativo: bool
+
+
+class ReinicioSimulador(Modelo):
+    telefone: str = Field(min_length=8, max_length=20)
