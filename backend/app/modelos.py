@@ -131,6 +131,27 @@ class Contato(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 
+class Fluxo(Base):
+    """Automação feita de blocos. `rascunho` é o que se edita; `publicado` é o que roda."""
+
+    __tablename__ = "fluxo"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(120))
+    descricao: Mapped[str] = mapped_column(String(300), default="")
+    ativo: Mapped[bool] = mapped_column(Boolean, default=False)
+    prioridade: Mapped[int] = mapped_column(Integer, default=0)
+    # {"tipo": "palavra_chave" | "primeira_mensagem" | "fora_horario" | "qualquer", "palavras": [...]}
+    gatilho: Mapped[dict] = mapped_column(JSON, default=dict)
+    # quem pode entrar: {"numeros": [...], "etiquetas": [...]}; vazio = todos
+    publico: Mapped[dict] = mapped_column(JSON, default=dict)
+    rascunho: Mapped[dict] = mapped_column(JSON, default=dict)
+    publicado: Mapped[dict | None] = mapped_column(JSON)
+    versao: Mapped[int] = mapped_column(Integer, default=0)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
 class Conversa(Base):
     __tablename__ = "conversa"
     # no máximo uma conversa aberta por contato
@@ -145,6 +166,11 @@ class Conversa(Base):
     fila_id: Mapped[int | None] = mapped_column(ForeignKey("fila.id"))
     atendente_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     etapa_bot: Mapped[str | None] = mapped_column(String(40))
+    # automação (fluxo) em andamento: qual, em que bloco, variáveis e contadores de loop
+    fluxo_id: Mapped[int | None] = mapped_column(ForeignKey("fluxo.id", ondelete="SET NULL"))
+    fluxo_no: Mapped[str | None] = mapped_column(String(60))
+    fluxo_estado: Mapped[dict | None] = mapped_column(JSON)
+    fluxo_espera_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     nao_lidas: Mapped[int] = mapped_column(Integer, default=0)
     entrou_na_fila_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     aviso_fila_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -32,5 +32,8 @@ Postgres real no banco `plataforma_teste` (o conftest recria o esquema e limpa a
 - Local com Docker: `docker compose up --build` → http://localhost:8080
 - Produção na VPS do cliente: `sudo ./instalar.sh atendimento.dominio.com.br`
 
+## Documentação do plano
+`docs/PLANO.md` (decisões e status das fases, atualizar a cada etapa) e `docs/AUTOMACOES.md` (construtor de blocos). `AGENTS.md` aponta para tudo isso.
+
 ## Próximas fases
 2: edição Conecta (Baileys) + IA com treinamento e memória + licença · 3: edição Oficial + construtor de bots · 4: campanhas, agenda, relatórios

@@ -1,0 +1,58 @@
+# Plano e andamento
+
+> Fonte de verdade do plano. Atualize o status ao terminar cada etapa e faça commit + push a cada mudança.
+> Plano original (com custos e preços): https://claude.ai/artifact/3qMYxWP2GhkMkaZnyXpiZD
+
+## Produto
+Plataforma de atendimento no WhatsApp com IA, filas de atendentes e automações visuais, vendida para várias empresas. **Cada cliente instala no próprio servidor** (nada fica hospedado pelo dono do produto). Duas edições do mesmo código:
+- **Oficial**: API da Meta (Cloud API). Sem risco de banimento; paga mensagens de marketing/utilidade.
+- **Conecta**: QR Code (Baileys). Sem custo de WhatsApp, com risco de banimento (contrato deve avisar).
+
+O cliente paga a própria IA (chave Groq/OpenAI dele; Ollama local opcional). Preço sugerido: implantação R$ 1.200 a 2.200 + licença mensal R$ 149 a 249.
+
+## Decisões do William
+- Do zero, sem reaproveitar o repositório `atendente-whatsapp-ia`.
+- Produto vendável desde o começo, instalado no cliente.
+- Duas edições (oficial e não oficial).
+- Não oferecer "IA sem custo": IA é custo mensal de toda empresa.
+- Treinamento e memória da IA têm que vir prontos.
+- **Automações com blocos bem específicas**: condições, loops, variáveis, e poder restringir a automação a números específicos.
+- Quer testar tudo: número de teste da Meta (Oficial) e chip/número comercial dele na Conecta, **só com conhecidos** (precisa do modo teste por lista de números).
+- Registrar no repositório todo o planejamento e cada mudança (pode precisar continuar em outra ferramenta).
+
+## Status
+
+### Fase 1: base do produto ✅ (PR #1)
+Login e perfis, primeira configuração guiada, filas e distribuição, caixa em tempo real, equipe, contatos, marca e horário, simulador, Docker + `instalar.sh`, CI.
+
+### Fase 2: Conecta + IA + licença
+- [ ] Modo teste: lista de números que a plataforma atende (os outros são ignorados)
+- [ ] Canal Conecta: serviço Node.js com Baileys (QR Code, reconexão, alerta de queda, "digitando…" e intervalo)
+- [ ] Redis e trabalhador de tarefas (hoje as esperas das automações rodam num laço dentro da API)
+- [ ] Assistentes de IA: prompt, tom, modelo, chave por empresa (`ProvedorIA`: Groq, OpenAI compatível, Ollama)
+- [ ] Base de conhecimento (FAQ, documentos, site) com busca em português + pgvector
+- [ ] Orientações com gatilho (rascunho/publicada), teste de rascunho
+- [ ] Memória de respostas aprovadas (👍/👎), perguntas pendentes, aprender com a equipe, memória do cliente
+- [ ] Copiloto do atendente (resumo e rascunho), roteamento de modelos, desempenho da IA
+- [ ] Licença assinada (Ed25519, offline) e backup diário do banco
+
+### Fase 3: Oficial + construtor de automações
+- [x] Motor de automações (backend): gatilhos, público por número/etiqueta, condição, loop, variáveis, esperar, etiquetar, webhook, transferir, encerrar — ver `docs/AUTOMACOES.md`
+- [ ] Testes do motor
+- [ ] Editor visual (React Flow) + tela de automações
+- [ ] Testar rascunho no simulador
+- [ ] Bloco "Responder com IA" (depende da IA da fase 2)
+- [ ] Edição Oficial: webhook da Cloud API, envio, modelos de mensagem, cadastro do número
+
+### Fase 4: campanhas, agenda e relatórios
+- [ ] Campanhas e importação de planilha (Conecta com limite/intervalo; Oficial só com modelos aprovados)
+- [ ] Agenda de horários (bloco de automação)
+- [ ] Webhooks de saída, API própria, integração com n8n
+- [ ] Relatórios (tempo de resposta, resolvido pela IA, gasto de IA e WhatsApp)
+- [ ] Botão de atualizar (imagens Docker) e modo multiempresa para agências
+
+## Pendências do William
+Nome do produto e das edições · começar pela Conecta (recomendado) · mensalidade ou licença vitalícia · chip/número de teste · conta Meta Business (fase 3) · chave da Groq · contrato com aviso de risco de banimento.
+
+## Como testar o que já existe
+`docker compose up --build` e abrir http://localhost:8080 (no PC do William: porta 8090). Primeira tela = configuração. "Testar como cliente" simula o WhatsApp.

@@ -19,6 +19,7 @@ from app.modelos import (
     EventoConversa,
     Fila,
     FilaMembro,
+    Fluxo,
     Mensagem,
     Presenca,
     TipoMensagem,
@@ -100,6 +101,8 @@ class Atendimento:
         de = E(conversa.estado)
         validar_transicao(de, para)
         conversa.estado = para
+        # automação só roda enquanto a conversa está com o bot; qualquer mudança de estado a encerra
+        conversa.fluxo_id = conversa.fluxo_no = conversa.fluxo_estado = conversa.fluxo_espera_ate = None
         momento = agora()
         if para == E.FILA:
             conversa.entrou_na_fila_em = momento
@@ -118,7 +121,7 @@ class Atendimento:
 
     # ---------- mensagem que chega do WhatsApp ----------
 
-    def receber(self, canal: Canal, telefone: str, nome: str, texto: str) -> Conversa:
+    def receber(self, canal: Canal, telefone: str, nome: str, texto: str, fluxo_teste: Fluxo | None = None) -> Conversa:
         contato = self.s.scalar(select(Contato).where(Contato.telefone == telefone))
         if contato is None:
             contato = Contato(telefone=telefone, nome=nome or telefone, criado_em=agora())
@@ -139,7 +142,7 @@ class Atendimento:
 
         estado = E(conversa.estado)
         if estado == E.BOT:
-            self._bot_de_entrada(conversa, texto)
+            self._bot(conversa, texto, nova, fluxo_teste)
         elif estado == E.FILA:
             self._avisar_posicao(conversa)
         else:
@@ -154,6 +157,31 @@ class Atendimento:
         linhas = [f"{i}. {f.nome}" for i, f in enumerate(filas, start=1)]
         opcoes = [{"id": f"fila_{f.id}", "texto": f.nome} for f in filas]
         return "Com qual setor você quer falar?\n" + "\n".join(linhas), opcoes
+
+    def _bot(self, conversa: Conversa, texto: str, nova: bool, fluxo_teste: Fluxo | None) -> None:
+        """Com o bot: uma automação em andamento, uma automação cujo gatilho confere ou o menu padrão."""
+        from app.servicos.fluxos import Motor
+
+        motor = Motor(self)
+        if fluxo_teste is not None and conversa.fluxo_id is None:
+            motor.iniciar(conversa, fluxo_teste, texto, rascunho=True)
+        elif conversa.fluxo_id is not None:
+            motor.responder(conversa, texto)
+        elif (fluxo := motor.escolher(conversa, texto, nova)) is not None:
+            motor.iniciar(conversa, fluxo, texto)
+        else:
+            self._bot_de_entrada(conversa, texto)
+
+    def reiniciar_simulacao(self, telefone: str) -> None:
+        """Fecha, sem avisar o contato, a conversa aberta de um número do simulador."""
+        conversa = self.s.scalar(select(Conversa).join(Contato).where(
+            Contato.telefone == telefone, Conversa.estado != E.ENCERRADA))
+        if conversa is not None:
+            anterior = conversa.atendente_id
+            self._mudar_estado(conversa, E.ENCERRADA, "reiniciada_no_simulador")
+            if anterior:
+                self._liberou(anterior)
+        self.confirmar()
 
     def _bot_de_entrada(self, conversa: Conversa, texto: str) -> None:
         """Bot simples de entrada: boas-vindas e escolha do setor.
