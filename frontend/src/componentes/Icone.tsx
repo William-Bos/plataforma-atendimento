@@ -1,0 +1,22 @@
+const CAMINHOS = {
+  conversas: "M4 5h16v11H8l-4 4V5Z",
+  contatos: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
+  equipe: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3 6",
+  ajustes: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
+  celular: "M7 2h10v20H7zM11 18h2",
+  sair: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  enviar: "M4 12 20 4l-6 16-3-7-7-1Z",
+  busca: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4",
+  fechar: "M6 6l12 12M18 6 6 18",
+  nota: "M5 4h14v12l-4 4H5V4Zm10 16v-4h4",
+} as const;
+
+export type NomeIcone = keyof typeof CAMINHOS;
+
+export default function Icone({ nome, className = "h-5 w-5" }: { nome: NomeIcone; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={CAMINHOS[nome]} />
+    </svg>
+  );
+}

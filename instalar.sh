@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Instala a plataforma numa VPS Ubuntu/Debian limpa.
+# Uso: sudo ./instalar.sh atendimento.suaempresa.com.br
+set -euo pipefail
+
+DOMINIO="${1:-}"
+if [ -z "$DOMINIO" ]; then
+  echo "Informe o domínio: sudo ./instalar.sh atendimento.suaempresa.com.br"
+  exit 1
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "Instalando o Docker..."
+  curl -fsSL https://get.docker.com | sh
+fi
+
+if [ ! -f .env ]; then
+  echo "Gerando o arquivo .env..."
+  cat > .env <<CONF
+DOMINIO=$DOMINIO
+SENHA_BANCO=$(openssl rand -hex 24)
+PORTA_PAINEL=127.0.0.1:8080
+CONF
+fi
+
+docker compose --profile producao up -d --build
+echo
+echo "Pronto. Aponte o DNS de $DOMINIO para o IP desta VPS e abra https://$DOMINIO"
+echo "No primeiro acesso, o painel pede os dados da empresa e do primeiro gestor."

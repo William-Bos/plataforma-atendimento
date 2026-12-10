@@ -1,0 +1,39 @@
+import { useQuery } from "@tanstack/react-query";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./componentes/Layout";
+import { api } from "./lib/api";
+import { useEmpresa, useSessao } from "./lib/sessao";
+import AtendimentoPage from "./paginas/AtendimentoPage";
+import ConfiguracoesPage from "./paginas/ConfiguracoesPage";
+import ContatosPage from "./paginas/ContatosPage";
+import EquipePage from "./paginas/EquipePage";
+import InstalacaoPage from "./paginas/InstalacaoPage";
+import LoginPage from "./paginas/LoginPage";
+import SimuladorPage from "./paginas/SimuladorPage";
+
+export default function App() {
+  const instalacao = useQuery({
+    queryKey: ["instalacao"],
+    queryFn: () => api<{ instalada: boolean; modelos: string[] }>("/instalacao"),
+  });
+  useEmpresa();
+  const { usuario, carregando } = useSessao();
+
+  if (instalacao.isLoading || carregando) return <div className="grid h-screen place-items-center text-stone-400">Carregando…</div>;
+  if (instalacao.data && !instalacao.data.instalada) return <InstalacaoPage modelos={instalacao.data.modelos} />;
+
+  return (
+    <Routes>
+      <Route path="/login" element={usuario ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route element={usuario ? <Layout /> : <Navigate to="/login" replace />}>
+        <Route index element={<AtendimentoPage />} />
+        <Route path="conversas/:id" element={<AtendimentoPage />} />
+        <Route path="contatos" element={<ContatosPage />} />
+        <Route path="equipe" element={<EquipePage />} />
+        <Route path="configuracoes" element={<ConfiguracoesPage />} />
+        <Route path="testar" element={<SimuladorPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

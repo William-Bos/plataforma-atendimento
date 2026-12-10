@@ -1,0 +1,106 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NavLink, Outlet } from "react-router-dom";
+import { api } from "../lib/api";
+import { useEmpresa, useSessao } from "../lib/sessao";
+import { useTempoReal } from "../lib/tempoReal";
+import type { Conversa, Presenca, Usuario } from "../lib/tipos";
+import Avatar from "./Avatar";
+import Icone, { type NomeIcone } from "./Icone";
+
+const CORES_PRESENCA: Record<Presenca, string> = {
+  ONLINE: "bg-emerald-500",
+  AUSENTE: "bg-amber-400",
+  OFFLINE: "bg-stone-300",
+};
+const NOMES_PRESENCA: Record<Presenca, string> = { ONLINE: "Disponível", AUSENTE: "Ausente", OFFLINE: "Offline" };
+
+export default function Layout() {
+  const { usuario, sair } = useSessao();
+  const { data: empresa } = useEmpresa();
+  const cliente = useQueryClient();
+  useTempoReal(!!usuario);
+
+  const { data: minhas = [] } = useQuery({
+    queryKey: ["conversas", "minhas", ""],
+    queryFn: () => api<Conversa[]>("/conversas?caixa=minhas"),
+  });
+  const naoLidas = minhas.reduce((t, c) => t + c.naoLidas, 0);
+
+  const presenca = useMutation({
+    mutationFn: (nova: Presenca) => api<Usuario>("/eu/presenca", { metodo: "PUT", corpo: { presenca: nova } }),
+    onSuccess: (u) => cliente.setQueryData(["eu"], u),
+  });
+
+  if (!usuario) return null;
+  const itens: { para: string; nome: string; icone: NomeIcone; gestao?: boolean; contador?: number }[] = [
+    { para: "/", nome: "Atendimento", icone: "conversas", contador: naoLidas },
+    { para: "/contatos", nome: "Contatos", icone: "contatos" },
+    { para: "/equipe", nome: "Equipe e filas", icone: "equipe" },
+    { para: "/configuracoes", nome: "Configurações", icone: "ajustes", gestao: true },
+    { para: "/testar", nome: "Testar como cliente", icone: "celular" },
+  ];
+
+  return (
+    <div className="flex h-screen">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-stone-200 bg-white">
+        <div className="flex items-center gap-3 px-5 py-5">
+          {empresa?.logoUrl ? (
+            <img src={empresa.logoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" />
+          ) : (
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-marca text-sm font-bold text-white">
+              {empresa?.nome.slice(0, 1)}
+            </span>
+          )}
+          <span className="truncate font-semibold">{empresa?.nome}</span>
+        </div>
+        <nav className="flex-1 space-y-1 px-3">
+          {itens
+            .filter((i) => !i.gestao || usuario.perfil === "GESTOR")
+            .map((i) => (
+              <NavLink
+                key={i.para}
+                to={i.para}
+                end={i.para === "/"}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`
+                }
+              >
+                <Icone nome={i.icone} />
+                <span className="flex-1">{i.nome}</span>
+                {!!i.contador && <span className="rounded-full bg-marca px-2 text-xs text-white">{i.contador}</span>}
+              </NavLink>
+            ))}
+        </nav>
+        <div className="border-t border-stone-200 p-4">
+          <div className="flex items-center gap-3">
+            <Avatar nome={usuario.nome} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{usuario.nome}</p>
+              <p className="text-xs text-stone-500">{usuario.perfil === "GESTOR" ? "Gestão" : "Atendimento"}</p>
+            </div>
+            <button onClick={sair} className="rounded p-1 text-stone-400 hover:bg-stone-100" title="Sair">
+              <Icone nome="sair" className="h-4 w-4" />
+            </button>
+          </div>
+          <label className="mt-3 flex items-center gap-2 rounded-lg border border-stone-200 px-2 py-1.5 text-sm">
+            <span className={`h-2.5 w-2.5 rounded-full ${CORES_PRESENCA[usuario.presenca]}`} />
+            <select
+              className="flex-1 bg-transparent outline-none"
+              value={usuario.presenca}
+              onChange={(e) => presenca.mutate(e.target.value as Presenca)}
+            >
+              {(Object.keys(NOMES_PRESENCA) as Presenca[]).map((p) => (
+                <option key={p} value={p}>
+                  {NOMES_PRESENCA[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 overflow-auto">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

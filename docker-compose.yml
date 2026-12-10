@@ -1,0 +1,46 @@
+# Sobe a plataforma completa. Em produção, use o instalar.sh (gera o .env e liga o HTTPS).
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: plataforma
+      POSTGRES_USER: plataforma
+      POSTGRES_PASSWORD: ${SENHA_BANCO:-troque-esta-senha}
+    volumes:
+      - dados_banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plataforma"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://plataforma:${SENHA_BANCO:-troque-esta-senha}@banco:5432/plataforma
+      ORIGENS_CORS: https://${DOMINIO:-localhost}
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  painel:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${PORTA_PAINEL:-8080}:80"
+
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: [producao]
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to painel:80
+    volumes:
+      - dados_caddy:/data
+    depends_on: [painel]
+
+volumes:
+  dados_banco:
+  dados_caddy:
