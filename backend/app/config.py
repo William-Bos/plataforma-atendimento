@@ -1,0 +1,16 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Configuracao(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/plataforma"
+    horas_sessao: int = 12
+    origens_cors: str = "http://localhost:5173,http://localhost:8080"
+
+
+@lru_cache
+def configuracao() -> Configuracao:
+    return Configuracao()

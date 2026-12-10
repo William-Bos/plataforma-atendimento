@@ -1,0 +1,168 @@
+"""Formatos de entrada e saída da API (JSON em camelCase)."""
+
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+
+class Modelo(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
+
+
+class EmpresaSaida(Modelo):
+    nome: str
+    cor_primaria: str
+    logo_url: str | None
+    fuso: str
+    horario: dict
+    mensagem_boas_vindas: str
+    mensagem_fora_horario: str
+
+
+class EmpresaEntrada(Modelo):
+    nome: str = Field(min_length=2, max_length=120)
+    cor_primaria: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    logo_url: str | None = None
+    fuso: str = "America/Sao_Paulo"
+    horario: dict[str, list[str] | None] = {}
+    mensagem_boas_vindas: str = Field(min_length=1)
+    mensagem_fora_horario: str = Field(min_length=1)
+
+
+class Instalacao(Modelo):
+    empresa: str = Field(min_length=2, max_length=120)
+    nome: str = Field(min_length=2)
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    senha: str = Field(min_length=8)
+    modelo: str = "clinica"
+
+
+class Login(Modelo):
+    email: str
+    senha: str
+
+
+class FilaResumo(Modelo):
+    id: int
+    nome: str
+
+
+class UsuarioSaida(Modelo):
+    id: int
+    nome: str
+    email: str
+    perfil: str
+    presenca: str
+    limite_conversas: int
+    ativo: bool
+    filas: list[FilaResumo] = []
+
+
+class UsuarioEntrada(Modelo):
+    nome: str = Field(min_length=2)
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    perfil: str = Field(pattern="^(GESTOR|ATENDENTE)$")
+    limite_conversas: int = Field(ge=1, le=50, default=5)
+    senha: str | None = Field(default=None, min_length=8)
+    filas: list[int] = []
+    ativo: bool = True
+
+
+class LoginSaida(Modelo):
+    token: str
+    usuario: UsuarioSaida
+
+
+class FilaSaida(Modelo):
+    id: int
+    nome: str
+    descricao: str
+    ordem: int
+    ativa: bool
+    membros: list[int] = []
+    esperando: int = 0
+
+
+class FilaEntrada(Modelo):
+    nome: str = Field(min_length=2, max_length=80)
+    descricao: str = ""
+    ordem: int = 0
+    ativa: bool = True
+    membros: list[int] = []
+
+
+class ContatoSaida(Modelo):
+    id: int
+    telefone: str
+    nome: str
+    email: str | None
+    observacoes: str
+    etiquetas: list[str]
+    campos: dict
+    criado_em: datetime
+
+
+class ContatoEntrada(Modelo):
+    nome: str = Field(min_length=1)
+    email: str | None = None
+    observacoes: str = ""
+    etiquetas: list[str] = []
+    campos: dict[str, str] = {}
+
+
+class MensagemSaida(Modelo):
+    id: int
+    tipo: str
+    texto: str
+    origem: str
+    usuario_id: int | None
+    autor: str | None = None
+    opcoes: list | None
+    criada_em: datetime
+
+
+class ConversaSaida(Modelo):
+    id: int
+    estado: str
+    contato: ContatoSaida
+    canal: str
+    fila_id: int | None
+    fila: str | None
+    atendente_id: int | None
+    atendente: str | None
+    nao_lidas: int
+    ultima_mensagem_em: datetime
+    ultima_mensagem: str | None
+    entrou_na_fila_em: datetime | None
+    criada_em: datetime
+
+
+class Texto(Modelo):
+    texto: str = Field(min_length=1, max_length=4000)
+
+
+class Transferencia(Modelo):
+    fila_id: int | None = None
+    usuario_id: int | None = None
+
+
+class Presenca(Modelo):
+    presenca: str = Field(pattern="^(ONLINE|AUSENTE|OFFLINE)$")
+
+
+class MensagemSimulador(Modelo):
+    telefone: str = Field(min_length=8, max_length=20)
+    nome: str = ""
+    texto: str = Field(min_length=1, max_length=4000)
+
+
+class RespostaRapidaSaida(Modelo):
+    id: int
+    atalho: str
+    texto: str
+
+
+class RespostaRapidaEntrada(Modelo):
+    atalho: str = Field(min_length=1, max_length=40, pattern=r"^\S+$")
+    texto: str = Field(min_length=1)

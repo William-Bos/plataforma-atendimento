@@ -1,0 +1,196 @@
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+from app.relogio import agora
+
+
+class Perfil(StrEnum):
+    GESTOR = "GESTOR"
+    ATENDENTE = "ATENDENTE"
+
+
+class Presenca(StrEnum):
+    ONLINE = "ONLINE"
+    AUSENTE = "AUSENTE"
+    OFFLINE = "OFFLINE"
+
+
+class EstadoConversa(StrEnum):
+    BOT = "BOT"
+    FILA = "FILA"
+    HUMANO = "HUMANO"
+    ENCERRADA = "ENCERRADA"
+
+
+class TipoMensagem(StrEnum):
+    ENTRADA = "ENTRADA"  # escrita pelo contato
+    SAIDA = "SAIDA"  # enviada ao contato (bot, IA ou atendente)
+    NOTA = "NOTA"  # nota interna, o contato nunca recebe
+    SISTEMA = "SISTEMA"  # registro de evento mostrado no painel
+
+
+class TipoCanal(StrEnum):
+    SIMULADO = "SIMULADO"
+    OFICIAL = "OFICIAL"
+    CONECTA = "CONECTA"
+
+
+def _agora() -> datetime:
+    return agora()
+
+
+class Empresa(Base):
+    """Configuração da instalação: uma instalação atende uma empresa."""
+
+    __tablename__ = "empresa"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(120))
+    cor_primaria: Mapped[str] = mapped_column(String(7), default="#0f766e")
+    logo_url: Mapped[str | None] = mapped_column(String(500))
+    fuso: Mapped[str] = mapped_column(String(60), default="America/Sao_Paulo")
+    # {"seg": ["08:00", "18:00"], ..., "dom": null}
+    horario: Mapped[dict] = mapped_column(JSON, default=dict)
+    mensagem_boas_vindas: Mapped[str] = mapped_column(Text)
+    mensagem_fora_horario: Mapped[str] = mapped_column(Text)
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class Usuario(Base):
+    __tablename__ = "usuario"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(200), unique=True)
+    senha_hash: Mapped[str] = mapped_column(String(300))
+    perfil: Mapped[Perfil] = mapped_column(String(20))
+    presenca: Mapped[Presenca] = mapped_column(String(20), default=Presenca.OFFLINE)
+    limite_conversas: Mapped[int] = mapped_column(Integer, default=5)
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    ultima_atribuicao_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+    filas: Mapped[list["Fila"]] = relationship(secondary="fila_membro", back_populates="membros")
+
+
+class SessaoLogin(Base):
+    __tablename__ = "sessao_login"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"))
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    usuario: Mapped[Usuario] = relationship()
+
+
+class Fila(Base):
+    __tablename__ = "fila"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(80), unique=True)
+    descricao: Mapped[str] = mapped_column(String(200), default="")
+    ordem: Mapped[int] = mapped_column(Integer, default=0)
+    ativa: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    membros: Mapped[list[Usuario]] = relationship(secondary="fila_membro", back_populates="filas")
+
+
+class FilaMembro(Base):
+    __tablename__ = "fila_membro"
+
+    fila_id: Mapped[int] = mapped_column(ForeignKey("fila.id", ondelete="CASCADE"), primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"), primary_key=True)
+
+
+class Canal(Base):
+    __tablename__ = "canal"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tipo: Mapped[TipoCanal] = mapped_column(String(20))
+    nome: Mapped[str] = mapped_column(String(80))
+    numero: Mapped[str] = mapped_column(String(30), unique=True)
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+    config: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class Contato(Base):
+    __tablename__ = "contato"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telefone: Mapped[str] = mapped_column(String(30), unique=True)
+    nome: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str | None] = mapped_column(String(200))
+    observacoes: Mapped[str] = mapped_column(Text, default="")
+    etiquetas: Mapped[list[str]] = mapped_column(JSON, default=list)
+    campos: Mapped[dict] = mapped_column(JSON, default=dict)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class Conversa(Base):
+    __tablename__ = "conversa"
+    # no máximo uma conversa aberta por contato
+    __table_args__ = (
+        Index("uq_conversa_aberta", "contato_id", unique=True, postgresql_where=text("estado <> 'ENCERRADA'")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contato_id: Mapped[int] = mapped_column(ForeignKey("contato.id"))
+    canal_id: Mapped[int] = mapped_column(ForeignKey("canal.id"))
+    estado: Mapped[EstadoConversa] = mapped_column(String(20), default=EstadoConversa.BOT)
+    fila_id: Mapped[int | None] = mapped_column(ForeignKey("fila.id"))
+    atendente_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
+    etapa_bot: Mapped[str | None] = mapped_column(String(40))
+    nao_lidas: Mapped[int] = mapped_column(Integer, default=0)
+    entrou_na_fila_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aviso_fila_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ultima_mensagem_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    contato: Mapped[Contato] = relationship()
+    canal: Mapped[Canal] = relationship()
+    fila: Mapped[Fila | None] = relationship()
+    atendente: Mapped[Usuario | None] = relationship()
+
+
+class Mensagem(Base):
+    __tablename__ = "mensagem"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversa_id: Mapped[int] = mapped_column(ForeignKey("conversa.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[TipoMensagem] = mapped_column(String(20))
+    texto: Mapped[str] = mapped_column(Text)
+    # quem escreveu: contato, bot, ia, atendente ou sistema
+    origem: Mapped[str] = mapped_column(String(20))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
+    opcoes: Mapped[list | None] = mapped_column(JSON)
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+    usuario: Mapped[Usuario | None] = relationship()
+
+
+class EventoConversa(Base):
+    __tablename__ = "evento_conversa"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversa_id: Mapped[int] = mapped_column(ForeignKey("conversa.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[str] = mapped_column(String(40))
+    de_estado: Mapped[str | None] = mapped_column(String(20))
+    para_estado: Mapped[str | None] = mapped_column(String(20))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
+    detalhe: Mapped[dict] = mapped_column(JSON, default=dict)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class RespostaRapida(Base):
+    __tablename__ = "resposta_rapida"
+    __table_args__ = (UniqueConstraint("atalho"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    atalho: Mapped[str] = mapped_column(String(40))
+    texto: Mapped[str] = mapped_column(Text)
