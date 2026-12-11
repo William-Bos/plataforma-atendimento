@@ -81,7 +81,7 @@ export default function Layout() {
                 to={i.para}
                 end={i.para === "/"}
                 className={({ isActive }) =>
-                  `item-menu flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${(i.ativoSe ? i.ativoSe(pathname) : isActive) ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`
+                  `item-menu flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${(i.ativoSe ? i.ativoSe(pathname) : isActive) ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-marca/[0.07] hover:text-stone-900"}`
                 }
               >
                 <Icone nome={i.icone} />
