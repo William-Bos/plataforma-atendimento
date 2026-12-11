@@ -152,8 +152,16 @@ class Atendimento:
             contato = self.s.scalar(select(Contato).where(Contato.telefone == telefone))
             if contato is not None:
                 contato.marketing_bloqueado = True
-                self.confirmar()
-            return None
+                # com alguém atendendo (ou na fila), a mensagem segue para a equipe: "sair" pode ser só conversa
+                em_atendimento = self.s.scalar(select(Conversa.id).where(
+                    Conversa.contato_id == contato.id, Conversa.canal_id == canal.id,
+                    Conversa.estado.in_([E.FILA, E.HUMANO]),
+                ))
+                if em_atendimento is None:
+                    self.confirmar()
+                    return None
+            else:
+                return None
         if not self.pode_receber(canal, telefone):
             return None
         self.s.execute(

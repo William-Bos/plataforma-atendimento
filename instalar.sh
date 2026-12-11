@@ -30,6 +30,9 @@ fi
 if ! grep -q '^LICENCA_INSTALACAO=.' .env; then
   printf '\nLICENCA_INSTALACAO=%s\n' "$(openssl rand -hex 16)" >> .env
 fi
+if ! grep -q '^CODIGO_INSTALACAO=.' .env; then
+  printf '\nCODIGO_INSTALACAO=%s\n' "$(openssl rand -hex 6)" >> .env
+fi
 chmod 600 .env
 
 PERFIS=(--profile producao)
@@ -43,3 +46,4 @@ docker compose "${PERFIS[@]}" up -d --build
 echo
 echo "Pronto. Aponte o DNS de $DOMINIO para o IP desta VPS e abra https://$DOMINIO"
 echo "No primeiro acesso, o painel pede os dados da empresa e do primeiro gestor."
+echo "Código da primeira configuração: $(grep '^CODIGO_INSTALACAO=' .env | cut -d= -f2)"

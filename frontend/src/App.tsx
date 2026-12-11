@@ -19,13 +19,13 @@ import SimuladorPage from "./paginas/SimuladorPage";
 export default function App() {
   const instalacao = useQuery({
     queryKey: ["instalacao"],
-    queryFn: () => api<{ instalada: boolean; modelos: string[] }>("/instalacao"),
+    queryFn: () => api<{ instalada: boolean; modelos: string[]; exigeCodigo?: boolean }>("/instalacao"),
   });
   useEmpresa();
   const { usuario, carregando } = useSessao();
 
   if (instalacao.isLoading || carregando) return <div className="grid h-screen place-items-center text-stone-400">Carregando…</div>;
-  if (instalacao.data && !instalacao.data.instalada) return <InstalacaoPage modelos={instalacao.data.modelos} />;
+  if (instalacao.data && !instalacao.data.instalada) return <InstalacaoPage modelos={instalacao.data.modelos} exigeCodigo={!!instalacao.data.exigeCodigo} />;
 
   return (
     <Routes>

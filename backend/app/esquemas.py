@@ -34,13 +34,14 @@ class Instalacao(Modelo):
     empresa: str = Field(min_length=2, max_length=120)
     nome: str = Field(min_length=2)
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    senha: str = Field(min_length=8)
+    senha: str = Field(min_length=8, max_length=200)
     modelo: str = "clinica"
+    codigo: str = Field(default="", max_length=200)
 
 
 class Login(Modelo):
-    email: str
-    senha: str
+    email: str = Field(max_length=200)
+    senha: str = Field(max_length=200)
 
 
 class FilaResumo(Modelo):
@@ -64,7 +65,7 @@ class UsuarioEntrada(Modelo):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     perfil: str = Field(pattern="^(GESTOR|ATENDENTE)$")
     limite_conversas: int = Field(ge=1, le=50, default=5)
-    senha: str | None = Field(default=None, min_length=8)
+    senha: str | None = Field(default=None, min_length=8, max_length=200)
     filas: list[int] = []
     ativo: bool = True
 

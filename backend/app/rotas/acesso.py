@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta
+from hmac import compare_digest
 
 from fastapi import APIRouter, Header, HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 
 from app.config import configuracao
 from app.dependencias import Banco, Logado
@@ -48,11 +49,16 @@ def _abrir_sessao(banco, usuario: Usuario) -> LoginSaida:
 
 @rotas.get("/instalacao")
 def situacao_instalacao(banco: Banco) -> dict:
-    return {"instalada": instalada(banco), "modelos": list(MODELOS)}
+    return {"instalada": instalada(banco), "modelos": list(MODELOS),
+            "exigeCodigo": bool(configuracao().codigo_instalacao)}
 
 
 @rotas.post("/instalacao", status_code=201)
 def fazer_instalacao(dados: Instalacao, banco: Banco) -> LoginSaida:
+    codigo = configuracao().codigo_instalacao
+    if codigo and not compare_digest(dados.codigo.strip().encode(), codigo.encode()):
+        raise HTTPException(403, "Código de instalação incorreto. Ele aparece no fim do instalar.sh e no arquivo .env.")
+    banco.execute(text("SELECT pg_advisory_xact_lock(hashtext('instalacao'))"))  # duas abas ao mesmo tempo
     if instalada(banco):
         raise HTTPException(409, "Esta instalação já foi configurada")
     gestor = instalar(banco, dados.empresa, dados.nome, dados.email, dados.senha, dados.modelo)

@@ -59,6 +59,8 @@ Em **Configurações → Assistentes de IA**, o gestor escolhe o provedor e o mo
 
 O instalador gera `IA_CHAVE_CRIPTOGRAFIA` no `.env`. Em desenvolvimento, gere esse valor com `openssl rand -hex 32` e reinicie a API. A chave fica fora do banco e deve ser guardada junto das informações necessárias para restaurar a instalação. O painel mostra se uma credencial está cadastrada.
 
+O instalador também gera `CODIGO_INSTALACAO` e mostra o código no fim. A tela de primeira configuração pede esse código, para ninguém tomar a instalação antes do dono. Sem a variável (desenvolvimento), o código não é pedido.
+
 Por padrão, **OpenAI compatível** usa `https://api.openai.com/v1`. Para outro servidor compatível, o responsável pela instalação define `IA_OPENAI_URL` com a URL HTTPS base. Para **Ollama**, define `IA_OLLAMA_URL` com a URL OpenAI compatível, incluindo `/v1`, acessível pela API.
 
 ### Organizar a base de conhecimento

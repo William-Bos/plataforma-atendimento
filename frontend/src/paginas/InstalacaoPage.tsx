@@ -9,8 +9,8 @@ const NOMES_MODELO: Record<string, { titulo: string; texto: string }> = {
   loja: { titulo: "Loja ou comércio", texto: "Filas de vendas e pós-venda" },
 };
 
-export default function InstalacaoPage({ modelos }: { modelos: string[] }) {
-  const [dados, setDados] = useState({ empresa: "", nome: "", email: "", senha: "", modelo: modelos[0] ?? "clinica" });
+export default function InstalacaoPage({ modelos, exigeCodigo }: { modelos: string[]; exigeCodigo: boolean }) {
+  const [dados, setDados] = useState({ empresa: "", nome: "", email: "", senha: "", codigo: "", modelo: modelos[0] ?? "clinica" });
   const instalar = useMutation({
     mutationFn: () => api<{ token: string }>("/instalacao", { corpo: dados }),
     onSuccess: (r) => {
@@ -32,6 +32,13 @@ export default function InstalacaoPage({ modelos }: { modelos: string[] }) {
           <h1 className="text-2xl font-semibold">Vamos configurar seu atendimento</h1>
           <p className="text-sm text-stone-500">Leva um minuto. Tudo pode ser ajustado depois em Configurações.</p>
         </div>
+        {exigeCodigo && (
+          <label className="block">
+            <span className="rotulo">Código da instalação</span>
+            <input className="campo" value={dados.codigo} onChange={mudar("codigo")} required autoComplete="off" />
+            <span className="text-xs text-stone-500">Aparece no fim do instalar.sh (CODIGO_INSTALACAO no arquivo .env).</span>
+          </label>
+        )}
         <label className="block">
           <span className="rotulo">Nome da empresa</span>
           <input className="campo" value={dados.empresa} onChange={mudar("empresa")} required minLength={2} />

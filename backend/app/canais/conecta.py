@@ -56,10 +56,21 @@ def enviar_pendentes() -> bool:
             campanhas.liberar_proximo(banco, campanha)
             banco.commit()
             return True
-        chamar("POST", "/enviar", json={
-            "id": msg.id, "conta": conversa.canal.numero, "telefone": conversa.contato.telefone,
-            "texto": msg.texto, "opcoes": msg.opcoes, "digitando": empresa.conecta_digitando,
-        })
+        try:
+            chamar("POST", "/enviar", json={
+                "id": msg.id, "conta": conversa.canal.numero, "telefone": conversa.contato.telefone,
+                "texto": msg.texto, "opcoes": msg.opcoes, "digitando": empresa.conecta_digitando,
+            })
+        except httpx.HTTPStatusError as erro:
+            if erro.response.status_code != 502:
+                raise  # número desconectado ou serviço fora: a mensagem espera e tenta de novo
+            # o WhatsApp recusou só esta mensagem: marca a falha e libera a fila para as próximas
+            msg.envio_pendente = False
+            msg.entrega = "falhou"
+            msg.entrega_atualizada_em = agora()
+            campanhas.liberar_proximo(banco, campanha)
+            banco.commit()
+            return True
         msg.envio_pendente = False
         msg.enviada_em = agora()
         msg.entrega = "enviada"

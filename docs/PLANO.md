@@ -75,3 +75,11 @@ Para habilitar a Conecta, siga [Ativar a edição Conecta](../README.md#ativar-a
 ## Revisão de segurança (11/12)
 Corrigido: bloqueio de tentativa e erro no login (8 erros/15 min por e-mail, 429), tempo de resposta igual para e-mail inexistente, cabeçalhos de segurança no nginx, API rodando sem root, react-router atualizado (npm audit limpo).
 Pendente/atenção: bloqueio de login fica em memória (reinicia com a API; com várias réplicas precisa Redis); `docker-compose.yml` ainda aceita `troque-esta-senha` se rodar sem `.env` (o `instalar.sh` gera senha forte; local não expõe o banco); licença é offline e o cliente com acesso ao servidor pode desligar a verificação (limite de qualquer produto instalado no cliente, proteger com contrato); Baileys (Conecta) é não oficial, com risco de banimento.
+### Segunda rodada da revisão (11/12/2026)
+Revisão de todos os commits até `a79c8e3`. 52 testes passavam e o painel compilava. Correções feitas:
+- Login: senha com no máximo 200 caracteres (evita requisição gigante no scrypt).
+- Primeira configuração: `CODIGO_INSTALACAO` gerado pelo `instalar.sh` e pedido na tela. Antes, quem abrisse o domínio primeiro virava gestor. Trava contra duas instalações simultâneas.
+- Licença vencida: a rota real de saída é `/api/sair` (a liberação apontava para `/api/logout`).
+- "sair" / "parar mensagens" durante atendimento humano ou na fila agora chega na equipe (antes a mensagem sumia); continua bloqueando campanhas.
+- Conecta: falha de uma mensagem (502) marca `entrega=falhou` e não trava a fila; número desconectado (503) mantém pendente.
+Risco que fica (decidir depois): com licença vencida, as mensagens recebidas (webhook Oficial e entrada Conecta) são recusadas.

@@ -66,7 +66,7 @@ async def verificar_licenca(requisicao: Request, seguir):
         configuracao().licenca_chave_publica
         and caminho.startswith("/api/")
         and requisicao.method in {"POST", "PUT", "PATCH", "DELETE"}
-        and caminho not in {"/api/login", "/api/logout", "/api/instalacao", "/api/licenca"}
+        and caminho not in {"/api/login", "/api/sair", "/api/instalacao", "/api/licenca"}
     ):
         edicao = next((nome for nome in ("conecta", "oficial") if caminho.startswith(f"/api/{nome}/")), None)
         if not await asyncio.to_thread(operacao_liberada, edicao):

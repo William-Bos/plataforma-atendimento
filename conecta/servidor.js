@@ -174,7 +174,13 @@ createServer(async (requisicao, resposta) => {
       if (estado !== "conectado" || dados.conta !== conta) {
         return responder(resposta, 503, { erro: "Número desconectado" });
       }
-      await enviar(dados);
+      try {
+        await enviar(dados);
+      } catch {
+        if (estado !== "conectado") return responder(resposta, 503, { erro: "Número desconectado" });
+        // 502: o WhatsApp recusou esta mensagem; a API marca como falha e segue para a próxima
+        return responder(resposta, 502, { erro: "Falha ao enviar a mensagem" });
+      }
       return responder(resposta, 200, { ok: true });
     }
     responder(resposta, 404, { erro: "Rota inexistente" });

@@ -26,6 +26,8 @@ class Configuracao(BaseSettings):
     meta_verify_token: str = ""
     meta_graph_versao: str = "v26.0"
     integracoes_origens: str = ""
+    # código impresso pelo instalar.sh: sem ele ninguém faz a primeira configuração antes do dono
+    codigo_instalacao: str = ""
 
 
 @lru_cache
