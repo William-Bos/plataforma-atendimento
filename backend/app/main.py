@@ -21,6 +21,7 @@ from app.rotas import (
     ia,
     licenca,
     oficial,
+    relatorios,
     simulador,
 )
 from app.servicos.atendimento import ErroAtendimento
@@ -51,7 +52,7 @@ app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.spl
 
 for modulo in (
     acesso, agenda, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, licenca, oficial,
-    simulador,
+    relatorios, simulador,
 ):
     app.include_router(modulo.rotas)
 

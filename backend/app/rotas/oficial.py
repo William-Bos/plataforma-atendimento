@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
@@ -100,12 +101,22 @@ def _atualizar_status(banco, canal: Canal, status: dict) -> bool:
     mensagem = banco.scalar(select(Mensagem).join(Conversa).where(
         Conversa.canal_id == canal.id, Mensagem.id_envio_externo == codigo,
     ).with_for_update(of=Mensagem))
-    if mensagem is None or mensagem.entrega == entrega:
+    if mensagem is None:
         return False
+    precos = status.get("pricing") or {}
+    categoria = precos.get("category", "")
+    cobrada = bool(
+        precos.get("billable") is True and isinstance(categoria, str)
+        and re.fullmatch(r"[a-z_]{1,40}", categoria) and not mensagem.categoria_cobrada
+    )
+    if cobrada:
+        mensagem.categoria_cobrada = categoria
+    if mensagem.entrega == entrega:
+        return cobrada
     if ORDEM_ENTREGA[entrega] < ORDEM_ENTREGA.get(mensagem.entrega, 0):
-        return False
+        return cobrada
     if mensagem.entrega == "falhou" and entrega == "enviada":
-        return False
+        return cobrada
     mensagem.entrega = entrega
     mensagem.entrega_atualizada_em = agora()
     return True

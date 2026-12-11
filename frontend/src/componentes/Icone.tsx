@@ -10,6 +10,7 @@ const CAMINHOS = {
   fechar: "M6 6l12 12M18 6 6 18",
   automacoes: "M13 2 4 14h7l-1 8 9-12h-7l1-8Z",
   agenda: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2",
+  relatorios: "M4 4v16h16M8 16v-4m5 4V8m5 8V5",
   nota: "M5 4h14v12l-4 4H5V4Zm10 16v-4h4",
 } as const;
 

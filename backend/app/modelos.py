@@ -76,6 +76,7 @@ class Empresa(Base):
     conecta_digitando: Mapped[bool] = mapped_column(Boolean, default=False)
     conecta_intervalo: Mapped[int] = mapped_column(Integer, default=1)
     licenca_assinada: Mapped[str | None] = mapped_column(Text)
+    tarifas_relatorios: Mapped[dict] = mapped_column(JSON, default=dict)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 
@@ -264,6 +265,7 @@ class Mensagem(Base):
     entrega: Mapped[str | None] = mapped_column(String(24))
     entrega_atualizada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     modelo_envio: Mapped[dict | None] = mapped_column(JSON)
+    categoria_cobrada: Mapped[str | None] = mapped_column(String(40))
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
     usuario: Mapped[Usuario | None] = relationship()

@@ -101,6 +101,12 @@ Depois, consulte no banco de restauração uma conversa, um fluxo e a configura�
 
 A gestão abre horários na tela **Agenda** no fuso da empresa. Use o bloco **Agenda** em uma automação para mostrar vagas ao contato e conecte os caminhos de confirmação e indisponibilidade. No caminho de confirmação, as variáveis `{{agenda_horario}}` e `{{agenda_id}}` identificam a escolha. O gestor pode reagendar ou cancelar reservas no painel.
 
+### Consultar relatórios
+
+Selecione o período no fuso da empresa. A primeira resposta considera o tempo entre a primeira mensagem recebida e a primeira resposta da equipe. Um encerramento com IA conta quando a conversa teve resposta automática da IA e nenhuma passagem pelo atendimento humano. As conversas do simulador ficam fora desses indicadores.
+
+Informe as tarifas em reais nos modelos e categorias com uso registrado. Os custos estimam o consumo a partir dos tokens informados nas execuções registradas e das mensagens que a Meta identificou como cobradas. O painel informa quando faltar tarifa ou medição.
+
 ## Telas
 
 | | |

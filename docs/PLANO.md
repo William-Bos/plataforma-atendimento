@@ -59,7 +59,7 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [ ] Campanhas e importação de planilha (Conecta com limite/intervalo; Oficial só com modelos aprovados)
 - [x] Agenda de horários com disponibilidade, bloco de automação, reagendamento e cancelamento. O simulador não ocupa vagas reais.
 - [ ] Webhooks de saída, API própria, integração com n8n
-- [ ] Relatórios (tempo de resposta, resolvido pela IA, gasto de IA e WhatsApp)
+- [x] Relatórios por período para tempo de primeira resposta humana, encerramentos com IA e estimativas de gasto de IA e WhatsApp Oficial com tarifas da instalação.
 - [ ] Botão de atualizar (imagens Docker) e modo multiempresa para agências
 
 ## Pendências do William
