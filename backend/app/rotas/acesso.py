@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Header, HTTPException
 from sqlalchemy import delete, select
@@ -8,11 +8,34 @@ from app.dependencias import Banco, Logado
 from app.esquemas import Instalacao, Login, LoginSaida, UsuarioSaida
 from app.modelos import SessaoLogin, Usuario
 from app.relogio import agora
-from app.seguranca import conferir_senha, hash_token, novo_token
+from app.seguranca import conferir_senha, gerar_hash_senha, hash_token, novo_token
 from app.servicos.instalacao import instalada, instalar
 from app.servicos.modelos_prontos import MODELOS
 
 rotas = APIRouter(prefix="/api", tags=["acesso"])
+
+# Proteção contra tentativa e erro de senha: 8 erros por e-mail em 15 minutos bloqueiam novas tentativas.
+_HASH_FALSO = gerar_hash_senha("senha-que-nunca-sera-usada")
+_FALHAS: dict[str, list[datetime]] = {}
+_MAX_FALHAS = 8
+_JANELA = timedelta(minutes=15)
+
+
+def _checar_bloqueio(email: str) -> None:
+    limite = agora() - _JANELA
+    recentes = [t for t in _FALHAS.get(email, []) if t > limite]
+    if recentes:
+        _FALHAS[email] = recentes
+    else:
+        _FALHAS.pop(email, None)
+    if len(recentes) >= _MAX_FALHAS:
+        raise HTTPException(429, "Muitas tentativas. Aguarde 15 minutos e tente de novo.")
+
+
+def _registrar_falha(email: str) -> None:
+    if len(_FALHAS) > 10000:
+        _FALHAS.clear()
+    _FALHAS.setdefault(email, []).append(agora())
 
 
 def _abrir_sessao(banco, usuario: Usuario) -> LoginSaida:
@@ -38,9 +61,15 @@ def fazer_instalacao(dados: Instalacao, banco: Banco) -> LoginSaida:
 
 @rotas.post("/login")
 def entrar(dados: Login, banco: Banco) -> LoginSaida:
-    usuario = banco.scalar(select(Usuario).where(Usuario.email == dados.email.lower().strip()))
-    if usuario is None or not usuario.ativo or not conferir_senha(dados.senha, usuario.senha_hash):
+    email = dados.email.lower().strip()
+    _checar_bloqueio(email)
+    usuario = banco.scalar(select(Usuario).where(Usuario.email == email))
+    # Confere sempre uma senha (mesmo sem usuário) para não revelar quais e-mails existem pelo tempo de resposta.
+    senha_ok = conferir_senha(dados.senha, usuario.senha_hash if usuario else _HASH_FALSO)
+    if usuario is None or not usuario.ativo or not senha_ok:
+        _registrar_falha(email)
         raise HTTPException(401, "E-mail ou senha incorretos")
+    _FALHAS.pop(email, None)
     return _abrir_sessao(banco, usuario)
 
 

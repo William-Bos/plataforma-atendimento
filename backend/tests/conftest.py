@@ -86,3 +86,11 @@ def cliente_escreve(cliente, cabecalho, texto: str, telefone: str = "55119888877
                             json={"telefone": telefone, "nome": nome, "texto": texto})
     assert resposta.status_code == 202, resposta.text
     return resposta.json()["conversaId"]
+
+
+@pytest.fixture(autouse=True)
+def _limpar_falhas_de_login():
+    from app.rotas.acesso import _FALHAS
+    _FALHAS.clear()
+    yield
+    _FALHAS.clear()

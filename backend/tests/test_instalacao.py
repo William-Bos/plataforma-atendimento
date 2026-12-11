@@ -40,3 +40,10 @@ def test_gestor_muda_marca(cliente, gestor):
     dados = cliente.get("/api/empresa").json() | {"nome": "Sorriso Pleno", "corPrimaria": "#7c3aed"}
     assert cliente.put("/api/empresa", headers=gestor, json=dados).status_code == 200
     assert cliente.get("/api/empresa").json()["corPrimaria"] == "#7c3aed"
+
+
+def test_login_bloqueia_apos_muitas_falhas(cliente, gestor):
+    for _ in range(8):
+        assert cliente.post("/api/login", json={"email": "helena@sorrisopleno.com.br", "senha": "errada-errada"}).status_code == 401
+    r = cliente.post("/api/login", json={"email": "helena@sorrisopleno.com.br", "senha": "errada-errada"})
+    assert r.status_code == 429

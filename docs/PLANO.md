@@ -71,3 +71,7 @@ Nome do produto e das edições · mensalidade ou licença vitalícia · chip/n�
 `docker compose up --build` e abrir http://localhost:8080 (no PC do William: porta 8090). Primeira tela = configuração. "Testar como cliente" simula o WhatsApp.
 
 Para habilitar a Conecta, siga [Ativar a edição Conecta](../README.md#ativar-a-edição-conecta).
+
+## Revisão de segurança (11/12)
+Corrigido: bloqueio de tentativa e erro no login (8 erros/15 min por e-mail, 429), tempo de resposta igual para e-mail inexistente, cabeçalhos de segurança no nginx, API rodando sem root, react-router atualizado (npm audit limpo).
+Pendente/atenção: bloqueio de login fica em memória (reinicia com a API; com várias réplicas precisa Redis); `docker-compose.yml` ainda aceita `troque-esta-senha` se rodar sem `.env` (o `instalar.sh` gera senha forte; local não expõe o banco); licença é offline e o cliente com acesso ao servidor pode desligar a verificação (limite de qualquer produto instalado no cliente, proteger com contrato); Baileys (Conecta) é não oficial, com risco de banimento.
