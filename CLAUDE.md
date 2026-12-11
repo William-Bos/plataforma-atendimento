@@ -38,7 +38,7 @@ Dono: William (escreve em português informal; responder em português, frases s
 ## Automações (ver `docs/AUTOMACOES.md`)
 - Grafo JSON `{nos, ligacoes}`; rascunho x publicado (`Fluxo`); gatilho (palavra_chave, primeira_mensagem, fora_horario, qualquer) + público (números por últimos 8 dígitos, etiquetas)
 - Blocos: inicio, mensagem, botoes, pergunta, condicao, loop (vezes/enquanto), esperar, definir_variavel, etiquetar, webhook, transferir_fila, encerrar, fim. Variáveis `{{nome}}`. Limites: 200 passos, loop "enquanto" 100
-- Motor em `servicos/fluxos.py` (`Motor`); esperas retomadas por laço de 5 s (`retomar_esperas`, em `main.py`)
+- Motor em `servicos/fluxos.py` (`Motor`). O trabalhador (`app/trabalhador.py`) retoma esperas a cada 5 s e despacha mensagens pendentes. O PostgreSQL guarda a fila. O Redis distribui avisos aos processos da API no Compose.
 - Editor visual: `frontend/src/paginas/EditorFluxoPage.tsx`; simulador testa rascunho com `?fluxo=ID`
 
 ## Testes
@@ -64,7 +64,8 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 - Fase 3 parcial (feita): motor de automações, API e editor visual (testar rascunho no simulador)
 - Fase 2 (feito): modo teste por lista de números (`Empresa.modo_teste`, `numeros_teste`, rota `/api/empresa/modo-teste`, só gestão)
 - Fase 2 (feito no código): Conecta com QR Code, sessão persistente, reconexão e troca de texto ligada ao atendimento existente. O pareamento com celular e a troca de mensagens reais ainda precisam ser validados. Ver `README.md` para ativação.
-- Fase 2 (falta): alerta de queda no atendimento, digitando e intervalo na Conecta; Redis + worker; IAs configuráveis (provedor Groq/OpenAI-compatível/Ollama, base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho); licença Ed25519 offline; backup diário
+- Fase 2 (feito no código): aviso de queda no atendimento, presença “digitando…” e intervalo configurável na Conecta. Trabalhador separado e Redis validados no Compose.
+- Fase 2 (falta): IAs configuráveis (provedor Groq/OpenAI-compatível/Ollama, base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho); licença Ed25519 offline; backup diário
 - Fase 3 (falta): bloco "Responder com IA"; edição Oficial (webhook Cloud API, envio, templates, configuração do número; túnel Cloudflare para testar local)
 - Fase 4: campanhas/importação, bloco de agenda, webhooks de saída/API/n8n, relatórios, botão de atualizar, modo multiempresa
 - Em aberto com William: nome do produto e das edições, licença mensal x vitalícia, chip de teste, conta Meta Business, chave Groq, cláusula de risco de banimento no contrato

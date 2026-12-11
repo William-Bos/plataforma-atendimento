@@ -534,6 +534,7 @@ def retomar_esperas(atendimento) -> int:
     """Anda as automações cuja espera terminou. Devolve quantas foram retomadas."""
     vencidas = list(atendimento.s.scalars(
         select(Conversa).where(Conversa.fluxo_espera_ate <= agora(), Conversa.estado == EstadoConversa.BOT)
+        .order_by(Conversa.fluxo_espera_ate, Conversa.id).limit(20)
         .with_for_update(skip_locked=True)))
     motor = Motor(atendimento)
     for conversa in vencidas:

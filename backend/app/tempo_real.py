@@ -6,8 +6,19 @@ Os serviços são síncronos (rodam em threads); `publicar` agenda o envio no la
 import asyncio
 import contextlib
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from fastapi import WebSocket
+from redis import Redis
+from redis.asyncio import Redis as RedisAssincrono
+from redis.backoff import NoBackoff
+from redis.exceptions import RedisError
+from redis.retry import Retry
+
+from app.config import configuracao
+
+CANAL_AVISOS = "plataforma:avisos"
+TIPOS_AVISO = {"conversa", "mensagem", "equipe"}
 
 
 @dataclass
@@ -53,3 +64,37 @@ class CentralTempoReal:
 
 
 central = CentralTempoReal()
+
+
+@lru_cache
+def _publicador(url: str) -> Redis:
+    return Redis.from_url(url, socket_timeout=1, socket_connect_timeout=1, retry=Retry(NoBackoff(), 0))
+
+
+def avisar(evento: dict) -> None:
+    """Distribui o aviso sem depender do Redis para concluir a operação no banco."""
+    url = configuracao().redis_url
+    if url:
+        try:
+            _publicador(url).publish(CANAL_AVISOS, evento["tipo"])
+            return
+        except RedisError:
+            pass
+    central.publicar(evento)
+
+
+async def ouvir_avisos(url: str) -> None:
+    while True:
+        try:
+            async with (
+                RedisAssincrono.from_url(url, socket_connect_timeout=2, decode_responses=True) as redis,
+                redis.pubsub() as canal,
+            ):
+                await canal.subscribe(CANAL_AVISOS)
+                async for mensagem in canal.listen():
+                    if mensagem["type"] == "subscribe":
+                        central.publicar({"tipo": "recarregar"})
+                    elif mensagem["type"] == "message" and mensagem["data"] in TIPOS_AVISO:
+                        central.publicar({"tipo": mensagem["data"]})
+        except RedisError:
+            await asyncio.sleep(2)

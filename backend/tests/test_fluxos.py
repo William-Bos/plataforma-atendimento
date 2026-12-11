@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from app.db import FabricaSessao
 from app.servicos import fluxos as motor
 from app.servicos.atendimento import Atendimento
@@ -165,8 +167,13 @@ def test_etiquetar_e_esperar_depois_retomar(cliente, gestor, relogio):
     with FabricaSessao() as s:
         assert motor.retomar_esperas(Atendimento(s)) == 0
     relogio.avancar(minutes=11)
-    with FabricaSessao() as s:
-        assert motor.retomar_esperas(Atendimento(s)) == 1
+    def retomar():
+        with FabricaSessao() as banco:
+            return motor.retomar_esperas(Atendimento(banco))
+
+    with ThreadPoolExecutor(max_workers=2) as trabalhadores:
+        resultados = list(trabalhadores.map(lambda _: retomar(), range(2)))
+    assert sorted(resultados) == [0, 1]
     assert textos_do_bot(cliente, gestor) == ["Ainda quer a promo?"]
 
 

@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.29.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "redis>=6.4,<8",
     "sqlalchemy>=2",
     "uvicorn[standard]>=0.56.0",
 ]

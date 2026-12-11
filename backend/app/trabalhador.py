@@ -1,0 +1,47 @@
+"""Executa tarefas persistidas no PostgreSQL."""
+
+import asyncio
+import logging
+
+import httpx
+
+from app.canais.conecta import enviar_pendentes
+from app.db import FabricaSessao
+from app.servicos.atendimento import Atendimento
+from app.servicos.fluxos import retomar_esperas
+from app.tempo_real import avisar
+
+registro = logging.getLogger(__name__)
+
+
+def _retomar_esperas() -> None:
+    with FabricaSessao() as sessao:
+        retomar_esperas(Atendimento(sessao))
+
+
+def _enviar_pendentes() -> None:
+    if enviar_pendentes():
+        avisar({"tipo": "mensagem"})
+
+
+async def _repetir(nome, executar, intervalo) -> None:
+    while True:
+        try:
+            await asyncio.to_thread(executar)
+        except httpx.HTTPError:
+            await asyncio.sleep(5)
+        except Exception:
+            registro.error("Falha na tarefa %s. A próxima rodada tentará novamente.", nome)
+            await asyncio.sleep(5)
+        await asyncio.sleep(intervalo)
+
+
+async def executar_tarefas() -> None:
+    async with asyncio.TaskGroup() as grupo:
+        grupo.create_task(_repetir("retomar esperas", _retomar_esperas, 5))
+        grupo.create_task(_repetir("despachar mensagens", _enviar_pendentes, 1))
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(executar_tarefas())

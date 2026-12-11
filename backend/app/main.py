@@ -1,53 +1,33 @@
 import asyncio
 import contextlib
 
-import httpx
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.canais.conecta import enviar_pendentes
 from app.config import configuracao
 from app.db import FabricaSessao
 from app.dependencias import usuario_pelo_token
 from app.rotas import acesso, cadastros, conecta, conversas, equipe, fluxos, simulador
-from app.servicos import fluxos as motor_fluxos
-from app.servicos.atendimento import Atendimento, ErroAtendimento
-from app.tempo_real import central
-
-
-def _retomar_esperas() -> None:
-    with FabricaSessao() as sessao:
-        motor_fluxos.retomar_esperas(Atendimento(sessao))
-
-
-async def _laco_de_esperas() -> None:
-    """Retoma as automações cuja espera terminou (a cada 5 s)."""
-    while True:
-        await asyncio.sleep(5)
-        with contextlib.suppress(Exception):  # um erro numa rodada não derruba as próximas
-            await asyncio.to_thread(_retomar_esperas)
-
-
-async def _laco_de_envios() -> None:
-    while True:
-        try:
-            if await asyncio.to_thread(enviar_pendentes):
-                central.publicar({"tipo": "mensagem"})
-        except httpx.HTTPError:
-            await asyncio.sleep(5)
-        await asyncio.sleep(1)
+from app.servicos.atendimento import ErroAtendimento
+from app.tempo_real import central, ouvir_avisos
+from app.trabalhador import executar_tarefas
 
 
 @contextlib.asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
-    tarefa = asyncio.create_task(_laco_de_esperas())
-    envios = asyncio.create_task(_laco_de_envios())
+    config = configuracao()
+    tarefas = []
+    if config.tarefas_na_api:
+        tarefas.append(asyncio.create_task(executar_tarefas()))
+    if config.redis_url:
+        tarefas.append(asyncio.create_task(ouvir_avisos(config.redis_url)))
     try:
         yield
     finally:
-        tarefa.cancel()
-        envios.cancel()
+        for tarefa in tarefas:
+            tarefa.cancel()
+        await asyncio.gather(*tarefas, return_exceptions=True)
 
 
 app = FastAPI(title="Plataforma de atendimento", version="0.1.0", lifespan=ciclo_de_vida)

@@ -28,7 +28,7 @@ from app.modelos import (
 )
 from app.relogio import agora
 from app.servicos.horario import dentro_do_horario
-from app.tempo_real import central
+from app.tempo_real import avisar
 
 E = EstadoConversa
 
@@ -66,7 +66,7 @@ class Atendimento:
         self.s.commit()
         eventos, self._eventos = self._eventos, []
         for evento in eventos:
-            central.publicar(evento)
+            avisar(evento)
 
     def _avisar(self, tipo: str) -> None:
         self._eventos.append({"tipo": tipo})

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { tokenSalvo } from "./api";
 
 interface Evento {
-  tipo: "conectado" | "mensagem" | "conversa" | "equipe";
+  tipo: "conectado" | "recarregar" | "mensagem" | "conversa" | "equipe";
 }
 
 /** Mantém o painel em dia: cada aviso do servidor atualiza as consultas afetadas. */
@@ -27,12 +27,9 @@ export function useTempoReal(ativo: boolean) {
         const evento = JSON.parse(e.data) as Evento;
         if (evento.tipo === "conectado") {
           espera = 1000;
-          return;
         }
-        if (evento.tipo === "equipe") {
+        if (evento.tipo === "equipe" || evento.tipo === "recarregar" || evento.tipo === "conectado") {
           cliente.invalidateQueries({ queryKey: ["usuarios"] });
-          cliente.invalidateQueries({ queryKey: ["filas"] });
-          return;
         }
         cliente.invalidateQueries({ queryKey: ["conversas"] });
         cliente.invalidateQueries({ queryKey: ["filas"] });

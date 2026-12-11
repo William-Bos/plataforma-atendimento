@@ -34,6 +34,6 @@ Do contato e do momento: `nome`, `contato.nome`, `telefone`, `contato.email`, `c
 
 ## Regras do motor
 - Trava de 200 blocos por rodada (evita loop infinito); `enquanto` para em 100 voltas.
-- Esperas são retomadas por `retomar_esperas` (laço de 5 s em `main.py`); mensagens do contato durante a espera não andam o fluxo.
+- Esperas são retomadas por `retomar_esperas` em lotes de até 20 no trabalhador, com intervalo de 5 s. Em desenvolvimento sem Compose, a API roda o trabalhador localmente por padrão. Mensagens do contato durante a espera não andam o fluxo.
 - Teste de rascunho: o simulador pode forçar um fluxo (`fluxoId`) mesmo com público/gatilho que não conferem; a conversa guarda `rascunho: true`.
 - Eventos gravados: `fluxo_iniciado`, `fluxo_terminou` (com `motivo`).

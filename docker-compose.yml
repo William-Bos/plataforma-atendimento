@@ -22,9 +22,37 @@ services:
       ORIGENS_CORS: https://${DOMINIO:-localhost}
       CONECTA_URL: http://conecta:3000
       CONECTA_TOKEN: ${CONECTA_TOKEN:-}
+      REDIS_URL: redis://redis:6379
+      TAREFAS_NA_API: "false"
+    networks: [default, avisos]
     depends_on:
       banco:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/saude', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  trabalhador:
+    build: ./backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.trabalhador"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://plataforma:${SENHA_BANCO:-troque-esta-senha}@banco:5432/plataforma
+      CONECTA_URL: http://conecta:3000
+      CONECTA_TOKEN: ${CONECTA_TOKEN:-}
+      REDIS_URL: redis://redis:6379
+    networks: [default, avisos]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [avisos]
 
   painel:
     build: ./frontend
@@ -56,3 +84,7 @@ volumes:
   dados_banco:
   dados_caddy:
   sessao_conecta:
+
+networks:
+  avisos:
+    internal: true

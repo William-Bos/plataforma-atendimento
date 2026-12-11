@@ -11,6 +11,8 @@ class Configuracao(BaseSettings):
     origens_cors: str = "http://localhost:5173,http://localhost:8080"
     conecta_url: str = ""
     conecta_token: str = ""
+    redis_url: str = ""
+    tarefas_na_api: bool = True
 
 
 @lru_cache
