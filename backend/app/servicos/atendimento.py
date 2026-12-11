@@ -28,6 +28,7 @@ from app.modelos import (
 )
 from app.relogio import agora
 from app.servicos.horario import dentro_do_horario
+from app.servicos.integracoes import registrar_eventos
 from app.tempo_real import avisar
 
 E = EstadoConversa
@@ -63,13 +64,21 @@ class Atendimento:
     # ---------- infraestrutura ----------
 
     def confirmar(self) -> None:
+        eventos_externos = {
+            (evento["tipo"], evento["conversaId"]): evento
+            for evento in self._eventos if "conversaId" in evento
+        }
+        registrar_eventos(self.s, list(eventos_externos.values()))
         self.s.commit()
         eventos, self._eventos = self._eventos, []
         for evento in eventos:
-            avisar(evento)
+            avisar({"tipo": evento["tipo"]})
 
-    def _avisar(self, tipo: str) -> None:
-        self._eventos.append({"tipo": tipo})
+    def _avisar(self, tipo: str, conversa: Conversa, *, externo: bool = True) -> None:
+        evento = {"tipo": tipo}
+        if externo and conversa.canal.tipo != TipoCanal.SIMULADO:
+            evento["conversaId"] = conversa.id
+        self._eventos.append(evento)
 
     def empresa(self) -> Empresa:
         empresa = self.s.scalar(select(Empresa))
@@ -85,7 +94,7 @@ class Atendimento:
         if tipo in (TipoMensagem.ENTRADA, TipoMensagem.SAIDA):
             conversa.ultima_mensagem_em = msg.criada_em
         self.s.flush()
-        self._avisar("mensagem")
+        self._avisar("mensagem", conversa, externo=tipo in (TipoMensagem.ENTRADA, TipoMensagem.SAIDA))
         return msg
 
     def _enviar(self, conversa: Conversa, texto: str, origem: str, usuario: Usuario | None = None,
@@ -123,7 +132,7 @@ class Atendimento:
         self.s.add(EventoConversa(conversa_id=conversa.id, tipo=tipo, de_estado=de, para_estado=para,
                                   usuario_id=usuario.id if usuario else None, detalhe=detalhe, criado_em=momento))
         self.s.flush()
-        self._avisar("conversa")
+        self._avisar("conversa", conversa)
 
     # ---------- mensagem que chega do WhatsApp ----------
 
@@ -162,7 +171,7 @@ class Atendimento:
             self.s.add(conversa)
             self.s.flush()
             self.s.refresh(conversa)
-            self._avisar("conversa")
+            self._avisar("conversa", conversa)
         self._registrar(conversa, TipoMensagem.ENTRADA, texto, "contato").id_externo = id_externo
 
         estado = E(conversa.estado)

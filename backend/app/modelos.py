@@ -271,6 +271,29 @@ class Mensagem(Base):
     usuario: Mapped[Usuario | None] = relationship()
 
 
+class Integracao(Base):
+    __tablename__ = "integracao"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(100))
+    url: Mapped[str | None] = mapped_column(String(1000))
+    chave_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    segredo_cifrado: Mapped[bytes | None] = mapped_column(LargeBinary)
+    escopos: Mapped[list[str]] = mapped_column(JSON)
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class EntregaIntegracao(Base):
+    __tablename__ = "entrega_integracao"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    integracao_id: Mapped[int] = mapped_column(ForeignKey("integracao.id", ondelete="CASCADE"))
+    evento: Mapped[dict] = mapped_column(JSON)
+    tentativas: Mapped[int] = mapped_column(Integer, default=0)
+    proxima_tentativa: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
+    estado: Mapped[str] = mapped_column(String(20), default="pendente")
+
+
 class HorarioAgenda(Base):
     __tablename__ = "horario_agenda"
 

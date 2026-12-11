@@ -58,7 +58,8 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 ### Fase 4: campanhas, agenda e relatórios
 - [ ] Campanhas e importação de planilha (Conecta com limite/intervalo; Oficial só com modelos aprovados)
 - [x] Agenda de horários com disponibilidade, bloco de automação, reagendamento e cancelamento. O simulador não ocupa vagas reais.
-- [ ] Webhooks de saída, API própria, integração com n8n
+- [x] Webhooks de saída assinados com histórico e tentativas. API própria com chaves revogáveis e escopos de leitura e etiquetas. Integração HTTP com n8n documentada.
+- [ ] Aceite com uma instância real do n8n.
 - [x] Relatórios por período para tempo de primeira resposta humana, encerramentos com IA e estimativas de gasto de IA e WhatsApp Oficial com tarifas da instalação.
 - [ ] Botão de atualizar (imagens Docker) e modo multiempresa para agências
 

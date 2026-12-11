@@ -25,6 +25,7 @@ class Configuracao(BaseSettings):
     meta_app_secret: str = ""
     meta_verify_token: str = ""
     meta_graph_versao: str = "v26.0"
+    integracoes_origens: str = ""
 
 
 @lru_cache

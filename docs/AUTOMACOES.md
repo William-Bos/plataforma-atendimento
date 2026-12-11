@@ -31,6 +31,8 @@ Código: `backend/app/servicos/fluxos.py` (motor e validação), `backend/app/ro
 
 Operadores: `igual`, `diferente`, `contem`, `nao_contem`, `comeca_com`, `maior`, `menor`, `vazio`, `nao_vazio`, `em_lista` (lista separada por vírgula; números de telefone comparam pelos 8 últimos dígitos).
 
+O bloco Webhook só chama origens autorizadas em `INTEGRACOES_ORIGENS`, mesmo depois de interpolar a URL. Respostas de redirecionamento seguem pelo caminho de erro.
+
 ## Variáveis (usar como `{{nome}}` nos textos)
 Do contato e do momento: `nome`, `contato.nome`, `telefone`, `contato.email`, `contato.etiquetas`, `hora` (HH:MM), `dia_semana` (seg..dom), `horario_comercial` (sim/nao), `empresa`, `canal`. Da conversa: `mensagem` (última do contato), `opcao` (texto do botão escolhido), `repeticao` (volta atual do loop). As criadas pelo fluxo (Pergunta, Variável, Webhook) também.
 

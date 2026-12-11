@@ -107,6 +107,14 @@ Selecione o período no fuso da empresa. A primeira resposta considera o tempo e
 
 Informe as tarifas em reais nos modelos e categorias com uso registrado. Os custos estimam o consumo a partir dos tokens informados nas execuções registradas e das mensagens que a Meta identificou como cobradas. O painel informa quando faltar tarifa ou medição.
 
+### Conectar integrações e n8n
+
+Autorize no `.env` as origens usadas pelo bloco Webhook e pelas integrações de saída em `INTEGRACOES_ORIGENS`. Liste origens completas, por exemplo `https://n8n.suaempresa.com.br`. Em **Configurações → Integrações**, informe a URL do webhook do n8n e os escopos mínimos para a sua automação. Copie a chave da API e o segredo no cadastro.
+
+No n8n, use um nó Webhook para receber o POST JSON. Confira a assinatura HMAC-SHA256 em `X-Plataforma-Assinatura` usando o segredo e o conteúdo exato `X-Plataforma-Tempo + "." + corpo bruto`. O cabeçalho `X-Plataforma-Tempo` contém o horário em segundos Unix. Rejeite assinaturas incorretas ou antigas e use `X-Plataforma-Evento` como chave de deduplicação. No painel, **Enviar evento de teste** confirma a entrega antes de ativar o fluxo.
+
+O nó HTTP Request pode consultar `GET /api/integracoes/v1/conversas/{id}/mensagens` ou atualizar etiquetas por `PUT /api/integracoes/v1/contatos/{id}/etiquetas`, com `Authorization: Bearer CHAVE` e o escopo correspondente. O corpo de etiquetas aceita `adicionar` e `remover`, ambos listas de strings. A consulta de mensagens usa `depoisDe` como cursor e exclui notas internas.
+
 ## Telas
 
 | | |

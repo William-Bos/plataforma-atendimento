@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import AprendizadoIA from "../componentes/AprendizadoIA";
 import AssistentesIA from "../componentes/AssistentesIA";
 import BaseConhecimento from "../componentes/BaseConhecimento";
+import Integracoes from "../componentes/Integracoes";
 import LicencaInstalacao from "../componentes/LicencaInstalacao";
 import WhatsAppOficial from "../componentes/WhatsAppOficial";
 import { api } from "../lib/api";
@@ -105,6 +106,7 @@ export default function ConfiguracoesPage() {
       <AssistentesIA />
       <BaseConhecimento />
       <AprendizadoIA />
+      <Integracoes />
       <RespostasRapidas />
     </div>
   );

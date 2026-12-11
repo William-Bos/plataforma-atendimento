@@ -19,6 +19,7 @@ from app.rotas import (
     equipe,
     fluxos,
     ia,
+    integracoes,
     licenca,
     oficial,
     relatorios,
@@ -51,8 +52,8 @@ app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.spl
                    allow_methods=["*"], allow_headers=["*"])
 
 for modulo in (
-    acesso, agenda, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, licenca, oficial,
-    relatorios, simulador,
+    acesso, agenda, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, integracoes,
+    licenca, oficial, relatorios, simulador,
 ):
     app.include_router(modulo.rotas)
 

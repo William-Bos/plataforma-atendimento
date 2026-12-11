@@ -36,6 +36,7 @@ services:
       META_APP_SECRET: ${META_APP_SECRET:-}
       META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
       META_GRAPH_VERSAO: ${META_GRAPH_VERSAO:-v26.0}
+      INTEGRACOES_ORIGENS: ${INTEGRACOES_ORIGENS:-}
     networks: [default, avisos]
     depends_on:
       banco:
@@ -64,6 +65,7 @@ services:
       META_APP_SECRET: ${META_APP_SECRET:-}
       META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
       META_GRAPH_VERSAO: ${META_GRAPH_VERSAO:-v26.0}
+      INTEGRACOES_ORIGENS: ${INTEGRACOES_ORIGENS:-}
     networks: [default, avisos]
     depends_on:
       api:

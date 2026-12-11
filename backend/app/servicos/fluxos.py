@@ -17,9 +17,11 @@ from zoneinfo import ZoneInfo
 import httpx
 from sqlalchemy import select
 
+from app.config import configuracao
 from app.modelos import AssistenteIA, Conversa, EstadoConversa, EventoConversa, Fila, Fluxo, HorarioAgenda, TipoCanal
 from app.relogio import agora
 from app.servicos import agenda, assistentes, ia, memoria_ia
+from app.servicos.destinos import endereco_autorizado
 from app.servicos.horario import DIAS, dentro_do_horario
 
 MAX_PASSOS = 200  # trava contra loops sem fim em uma única rodada
@@ -262,9 +264,20 @@ def gatilho_confere(fluxo: Fluxo, texto: str, nova: bool, dentro_horario: bool) 
 
 def _chamar_webhook(url: str, metodo: str, corpo: str) -> tuple[int, str]:
     """Chamada HTTP do bloco Webhook (separada para os testes poderem trocá-la)."""
-    resposta = httpx.request(metodo, url, content=corpo.encode() if corpo else None, timeout=8,
-                             headers={"Content-Type": "application/json"} if corpo else None)
-    return resposta.status_code, resposta.text[:4000]
+    destino = endereco_autorizado(url, configuracao().integracoes_origens)
+    if metodo not in {"GET", "POST", "PUT", "PATCH", "DELETE"} or len(corpo.encode()) > 64000:
+        raise httpx.RequestError("Método ou conteúdo do webhook inválido")
+    with (
+        httpx.Client(timeout=8, trust_env=False, follow_redirects=False) as cliente,
+        cliente.stream(metodo, destino, content=corpo.encode() if corpo else None,
+                       headers={"Content-Type": "application/json", "Accept-Encoding": "identity"}) as resposta,
+    ):
+        lido = bytearray()
+        for parte in resposta.iter_bytes():
+            lido.extend(parte[:16000 - len(lido)])
+            if len(lido) >= 16000:
+                break
+        return resposta.status_code, lido.decode("utf-8", errors="replace")[:4000]
 
 
 def _campo_json(texto: str, caminho: str) -> str:
@@ -548,7 +561,7 @@ class Motor:
             estado = self._estado(conversa)
             estado["variaveis"][dados["variavel"].strip()] = valor
             conversa.fluxo_estado = estado
-        return self._proximo(grafo, no["id"], "ok" if status < 400 else "erro")
+        return self._proximo(grafo, no["id"], "ok" if 200 <= status < 300 else "erro")
 
     # -- apoio --
 
