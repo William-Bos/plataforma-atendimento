@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --cor: #0e8f9a;
+  --cor: #5b5fd6;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #0f2233;
-  background: #f3f7fa;
+  color: #17182a;
+  background: #f6f6fb;
 }
 
-/* Tema "Oceano": neutros frios azul-petróleo e azul-petróleo (#0e8f9a) como cor padrão da marca.
-   A cor da marca de cada empresa continua vindo do painel (--cor); o índigo é só o padrão. */
+/* Tema "Índigo suave" (escolhido pelo William em 11/12/2026): neutros levemente lavanda e índigo suave.
+   A paleta é do produto, igual para todas as empresas. */
 @theme {
   --color-marca: var(--cor);
-  --color-stone-50: #f3f7fa;
-  --color-stone-100: #e8eff4;
-  --color-stone-200: #dbe5ec;
-  --color-stone-300: #c2d1dc;
-  --color-stone-400: #8fa5b5;
-  --color-stone-500: #6a7f90;
-  --color-stone-600: #4a6073;
-  --color-stone-700: #314557;
-  --color-stone-800: #1c3042;
-  --color-stone-900: #0f2233;
-  --color-stone-950: #07131e;
+  --color-stone-50: #f6f6fb;
+  --color-stone-100: #eeeef7;
+  --color-stone-200: #e2e3f0;
+  --color-stone-300: #cbcde0;
+  --color-stone-400: #9a9db8;
+  --color-stone-500: #6c6f8c;
+  --color-stone-600: #4f5270;
+  --color-stone-700: #393b56;
+  --color-stone-800: #25273d;
+  --color-stone-900: #17182a;
+  --color-stone-950: #0c0d1a;
 }
 
 /* Mãozinha em tudo que clica; "proibido" no que está desligado. */
@@ -131,7 +131,7 @@ select.campo {
   from { opacity: 0; transform: translateY(8px); filter: blur(3px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
-.esqueleto { background: linear-gradient(90deg, #dbe5ec 25%, #f3f7fa 50%, #dbe5ec 75%); background-size: 200% 100%; animation: brilho 1.2s infinite; border-radius: 0.5rem; }
+.esqueleto { background: linear-gradient(90deg, #e2e3f0 25%, #f6f6fb 50%, #e2e3f0 75%); background-size: 200% 100%; animation: brilho 1.2s infinite; border-radius: 0.5rem; }
 @keyframes brilho { to { background-position: -200% 0; } }
 /* Fitts: botões só com ícone também ganham alvo de 40 px. */
 .alvo { display: inline-grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; border-radius: 0.5rem; }
@@ -149,19 +149,20 @@ select.campo {
    e os fundos claros coloridos viram tons escuros. Assim todas as telas mudam sem repetir "dark:" em cada classe. */
 .dark {
   color-scheme: dark;
-  color: #e6f1f7;
-  background: #0a1620;
-  --color-stone-50: #0f1e2a;
-  --color-stone-100: #142736;
-  --color-stone-200: #1b3446;
-  --color-stone-300: #28465c;
-  --color-stone-400: #6f8ea3;
-  --color-stone-500: #86a0b3;
-  --color-stone-600: #a7bccb;
-  --color-stone-700: #c6d6e1;
-  --color-stone-800: #e0ebf2;
-  --color-stone-900: #eef5fa;
-  --color-stone-950: #f7fbfe;
+  --cor: #7175ea;
+  color: #e5e6f1;
+  background: #0e0f1a;
+  --color-stone-50: #141526;
+  --color-stone-100: #1b1c31;
+  --color-stone-200: #26283f;
+  --color-stone-300: #363955;
+  --color-stone-400: #7a7d9c;
+  --color-stone-500: #9699b6;
+  --color-stone-600: #b7b9d0;
+  --color-stone-700: #d1d3e4;
+  --color-stone-800: #e5e6f1;
+  --color-stone-900: #f2f2f9;
+  --color-stone-950: #fafafe;
   --color-amber-50: #2a2010;
   --color-amber-100: #3b2c12;
   --color-amber-200: #5c4316;
@@ -185,7 +186,7 @@ select.campo {
   --color-violet-700: #c4b5fd;
 }
 .dark .bg-white,
-.dark .hover\:bg-white:hover { background-color: #10212e; }
+.dark .hover\:bg-white:hover { background-color: #131424; }
 .dark .shadow-sm, .dark .shadow-lg, .dark .shadow-xl { --tw-shadow-color: rgb(0 0 0 / 0.5); }
-.dark .esqueleto { background: linear-gradient(90deg, #142736 25%, #1b3446 50%, #142736 75%); background-size: 200% 100%; }
+.dark .esqueleto { background: linear-gradient(90deg, #1b1c31 25%, #26283f 50%, #1b1c31 75%); background-size: 200% 100%; }
 .dark .bg-stone-900\/40 { background-color: rgb(0 0 0 / 0.6); }

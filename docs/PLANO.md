@@ -123,3 +123,7 @@ Base criada pela sessão da nuvem (`Confirmado`, `IconeTroca`, `Elastico`, class
 
 ### Tema visual (11/12)
 William escolheu o tema **Oceano** (azul-petróleo #0e8f9a, neutros frios; modo escuro azul-marinho). Hover de abas e menu só muda a cor, em 320 ms. A cor da marca de cada empresa continua configurável em Configurações > Empresa; a migração 0019 troca as cores padrão antigas (#0f766e e #4f46e5) pela nova.
+
+### Paleta do produto (11/12/2026)
+- A cor deixou de ser escolha da empresa: o painel usa a paleta do produto, a mesma para todos (o campo `cor_primaria` continua no banco, mas a tela não mostra nem aplica).
+- William escolheu "Índigo suave" entre 10 mockups (https://claude.ai/artifact/UiYR1SoLsMWqqjr8DCt75g): índigo `#5b5fd6` (escuro `#7175ea`), neutros levemente lavanda. Tudo em `frontend/src/index.css`.

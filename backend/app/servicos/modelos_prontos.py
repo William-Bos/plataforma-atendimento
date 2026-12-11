@@ -7,7 +7,7 @@ HORARIO_COMERCIAL = {d: ["08:00", "18:00"] for d in ["seg", "ter", "qua", "qui",
 MODELOS: dict[str, dict] = {
     # configuração neutra usada pela instalação: cada empresa ajusta filas, cores e mensagens no painel
     "padrao": {
-        "cor": "#0e8f9a",
+        "cor": "#5b5fd6",
         "boas_vindas": "Olá, {nome}! Você está falando com a {empresa}.",
         "fora_horario": "Estamos fora do horário de atendimento. Sua mensagem ficou registrada e "
                         "respondemos assim que voltarmos.",
@@ -15,7 +15,7 @@ MODELOS: dict[str, dict] = {
         "respostas": [],
     },
     "clinica": {
-        "cor": "#0e8f9a",
+        "cor": "#5b5fd6",
         "boas_vindas": "Olá, {nome}! Você está falando com a {empresa}.",
         "fora_horario": "Nosso time está fora do horário agora. Sua mensagem ficou registrada e "
                         "respondemos assim que voltarmos.",
