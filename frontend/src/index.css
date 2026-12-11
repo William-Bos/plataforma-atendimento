@@ -46,43 +46,22 @@
   }
 }
 
-/* Filtros e abas: ao passar o mouse, tingem com a cor da marca e sobem um pouco; ao clicar, afundam. */
-[role="tab"] {
+/* Filtros, abas e menu: ao passar o mouse só a cor muda, com uma transição longa e suave (sem pulo nem deslocamento). */
+[role="tab"],
+.item-menu {
   transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    transform 140ms cubic-bezier(0.22, 1.2, 0.36, 1),
-    box-shadow 160ms ease;
+    background-color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 320ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 [role="tab"][aria-selected="false"]:hover {
-  background-color: color-mix(in srgb, var(--cor) 12%, transparent);
+  background-color: color-mix(in srgb, var(--cor) 9%, transparent);
   color: var(--cor);
-  transform: translateY(-1px);
 }
-[role="tab"]:active {
-  transform: scale(0.95);
-}
-.item-menu {
-  transition: background-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1);
-}
-.item-menu:hover {
-  transform: translateX(3px);
-}
+[role="tab"]:active,
 .item-menu:active {
-  transform: scale(0.98);
-}
-
-.campo {
-  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-marca focus:ring-2 focus:ring-marca/20;
-}
-.botao {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50;
-}
-.botao-leve {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50;
-}
-.rotulo {
-  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-stone-500;
+  transition-duration: 90ms;
+  background-color: color-mix(in srgb, var(--cor) 16%, transparent);
 }
 
 /* ---- movimento e resposta ---- */
