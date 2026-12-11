@@ -16,3 +16,16 @@ export function aplicarTema(tema: Tema = temaSalvo()) {
   else localStorage.setItem(CHAVE, tema);
   document.documentElement.classList.toggle("dark", escuroAtivo(tema));
 }
+
+import { useEffect, useState } from "react";
+
+/** Acompanha o modo escuro (a classe "dark" no <html>), para componentes de terceiros como o editor de fluxos. */
+export function useEscuro(): boolean {
+  const [escuro, setEscuro] = useState(() => document.documentElement.classList.contains("dark"));
+  useEffect(() => {
+    const ob = new MutationObserver(() => setEscuro(document.documentElement.classList.contains("dark")));
+    ob.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => ob.disconnect();
+  }, []);
+  return escuro;
+}

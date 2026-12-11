@@ -1,14 +1,75 @@
 @import "tailwindcss";
 
 :root {
-  --cor: #0f766e;
+  --cor: #4f46e5;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #1c1917;
-  background: #f5f5f4;
+  color: #131830;
+  background: #f3f4fa;
 }
 
+/* Paleta: neutros azul-acinzentados (em vez do cinza quente) e índigo como cor da marca.
+   A cor da marca de cada empresa continua vindo do painel (--cor); o índigo é só o padrão. */
 @theme {
   --color-marca: var(--cor);
+  --color-stone-50: #f6f7fb;
+  --color-stone-100: #eceef6;
+  --color-stone-200: #dde1ee;
+  --color-stone-300: #c5cbdf;
+  --color-stone-400: #959db8;
+  --color-stone-500: #66708d;
+  --color-stone-600: #4b556f;
+  --color-stone-700: #353d55;
+  --color-stone-800: #222840;
+  --color-stone-900: #131830;
+  --color-stone-950: #0a0e20;
+}
+
+/* Mãozinha em tudo que clica; "proibido" no que está desligado. */
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  [role="tab"],
+  summary,
+  select:not(:disabled),
+  a[href],
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Filtros e abas: ao passar o mouse, tingem com a cor da marca e sobem um pouco; ao clicar, afundam. */
+[role="tab"] {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 140ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    box-shadow 160ms ease;
+}
+[role="tab"][aria-selected="false"]:hover {
+  background-color: color-mix(in srgb, var(--cor) 12%, transparent);
+  color: var(--cor);
+  transform: translateY(-1px);
+}
+[role="tab"]:active {
+  transform: scale(0.95);
+}
+.item-menu {
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.item-menu:hover {
+  transform: translateX(3px);
+}
+.item-menu:active {
+  transform: scale(0.98);
 }
 
 .campo {
@@ -78,7 +139,7 @@ select.campo {
   from { opacity: 0; transform: translateY(8px); filter: blur(3px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
-.esqueleto { background: linear-gradient(90deg, #e7e5e4 25%, #f5f5f4 50%, #e7e5e4 75%); background-size: 200% 100%; animation: brilho 1.2s infinite; border-radius: 0.5rem; }
+.esqueleto { background: linear-gradient(90deg, #dde1ee 25%, #f6f7fb 50%, #dde1ee 75%); background-size: 200% 100%; animation: brilho 1.2s infinite; border-radius: 0.5rem; }
 @keyframes brilho { to { background-position: -200% 0; } }
 /* Fitts: botões só com ícone também ganham alvo de 40 px. */
 .alvo { display: inline-grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; border-radius: 0.5rem; }
@@ -96,19 +157,19 @@ select.campo {
    e os fundos claros coloridos viram tons escuros. Assim todas as telas mudam sem repetir "dark:" em cada classe. */
 .dark {
   color-scheme: dark;
-  color: #e7e5e4;
-  background: #0c0a09;
-  --color-stone-50: #1a1715;
-  --color-stone-100: #23201d;
-  --color-stone-200: #34302c;
-  --color-stone-300: #4a4540;
-  --color-stone-400: #8a837c;
-  --color-stone-500: #a8a29e;
-  --color-stone-600: #c4bfba;
-  --color-stone-700: #d6d3d1;
-  --color-stone-800: #e7e5e4;
-  --color-stone-900: #f5f5f4;
-  --color-stone-950: #fafaf9;
+  color: #e4e7f2;
+  background: #0b0d1a;
+  --color-stone-50: #141728;
+  --color-stone-100: #1a1e32;
+  --color-stone-200: #272c45;
+  --color-stone-300: #383f5e;
+  --color-stone-400: #7e86a6;
+  --color-stone-500: #9aa2bf;
+  --color-stone-600: #b8bed6;
+  --color-stone-700: #d0d5e6;
+  --color-stone-800: #e4e7f2;
+  --color-stone-900: #f3f4fa;
+  --color-stone-950: #fafbff;
   --color-amber-50: #2a2010;
   --color-amber-100: #3b2c12;
   --color-amber-200: #5c4316;
@@ -132,7 +193,7 @@ select.campo {
   --color-violet-700: #c4b5fd;
 }
 .dark .bg-white,
-.dark .hover\:bg-white:hover { background-color: #171412; }
+.dark .hover\:bg-white:hover { background-color: #12152a; }
 .dark .shadow-sm, .dark .shadow-lg, .dark .shadow-xl { --tw-shadow-color: rgb(0 0 0 / 0.5); }
-.dark .esqueleto { background: linear-gradient(90deg, #23201d 25%, #34302c 50%, #23201d 75%); background-size: 200% 100%; }
+.dark .esqueleto { background: linear-gradient(90deg, #1a1e32 25%, #272c45 50%, #1a1e32 75%); background-size: 200% 100%; }
 .dark .bg-stone-900\/40 { background-color: rgb(0 0 0 / 0.6); }

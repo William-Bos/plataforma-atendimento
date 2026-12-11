@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { usePode, type Permissao } from "../lib/permissoes";
 import { api } from "../lib/api";
 import { useEmpresa, useSessao } from "../lib/sessao";
@@ -25,6 +25,7 @@ export default function Layout() {
   const { data: empresa } = useEmpresa();
   const cliente = useQueryClient();
   const pode = usePode();
+  const { pathname } = useLocation();
   const [escuro, setEscuro] = useState(escuroAtivo());
   const trocarTema = () => {
     aplicarTema(escuro ? "claro" : "escuro");
@@ -44,14 +45,15 @@ export default function Layout() {
   });
 
   if (!usuario) return null;
-  const itens: { para: string; nome: string; icone: NomeIcone; precisa?: Permissao | Permissao[]; contador?: number }[] = [
+  const itens: { para: string; nome: string; icone: NomeIcone; precisa?: Permissao | Permissao[]; contador?: number; ativoSe?: (caminho: string) => boolean }[] = [
     { para: "/", nome: "Atendimento", icone: "conversas", contador: naoLidas },
     { para: "/automacoes", nome: "Automações", icone: "automacoes", precisa: "automacoes" },
     { para: "/contatos", nome: "Contatos", icone: "contatos" },
     { para: "/agenda", nome: "Agenda", icone: "agenda", precisa: "agenda" },
     { para: "/campanhas", nome: "Campanhas", icone: "campanhas", precisa: "campanhas" },
     { para: "/relatorios", nome: "Relatórios", icone: "relatorios", precisa: "relatorios" },
-    { para: "/equipe", nome: "Equipe e filas", icone: "equipe", precisa: "equipe" },
+    { para: "/equipe/pessoas", nome: "Equipe", icone: "equipe", precisa: "equipe", ativoSe: (c) => c.startsWith("/equipe") && !c.startsWith("/equipe/filas") },
+    { para: "/equipe/filas", nome: "Filas", icone: "fila", precisa: "equipe" },
     { para: "/configuracoes", nome: "Configurações", icone: "ajustes", precisa: ["configuracoes", "canais", "ia", "conhecimento", "integracoes", "respostas_rapidas"] },
     { para: "/testar", nome: "Testar como cliente", icone: "celular" },
     { para: "/primeiros-passos", nome: "Primeiros passos", icone: "passos", precisa: "configuracoes" },
@@ -79,7 +81,7 @@ export default function Layout() {
                 to={i.para}
                 end={i.para === "/"}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${isActive ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`
+                  `item-menu flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${(i.ativoSe ? i.ativoSe(pathname) : isActive) ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`
                 }
               >
                 <Icone nome={i.icone} />
@@ -97,14 +99,12 @@ export default function Layout() {
               <p className="text-xs text-stone-500">{usuario.perfil === "GESTOR" ? "Administrador" : (usuario.papelNome ?? "Atendimento")}</p>
             </div>
             </NavLink>
-            <button onClick={trocarTema} className="alvo text-stone-400 hover:bg-stone-100" title={escuro ? "Usar modo claro" : "Usar modo escuro"} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}>
-              <IconeTroca nome="lua" alternativo="sol" ativo={escuro} className="h-4 w-4" />
-            </button>
             <button onClick={sair} className="alvo text-stone-400 hover:bg-stone-100" title="Sair" aria-label="Sair">
               <Icone nome="sair" className="h-4 w-4" />
             </button>
           </div>
-          <label className="mt-3 flex items-center gap-2 rounded-lg border border-stone-200 px-2 py-1.5 text-sm">
+          <div className="mt-3 flex items-center gap-2">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-stone-200 px-2 py-1.5 text-sm">
             <span className={`h-2.5 w-2.5 rounded-full ${CORES_PRESENCA[usuario.presenca]}`} />
             <select
               className="flex-1 bg-transparent outline-none"
@@ -118,6 +118,10 @@ export default function Layout() {
               ))}
             </select>
           </label>
+          <button onClick={trocarTema} className="alvo shrink-0 border border-stone-200 text-stone-500 hover:bg-stone-100 hover:text-marca" title={escuro ? "Usar modo claro" : "Usar modo escuro"} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}>
+              <IconeTroca nome="lua" alternativo="sol" ativo={escuro} className="h-4 w-4" />
+          </button>
+          </div>
         </div>
       </aside>
       <Elastico className="min-w-0 flex-1 overflow-auto">

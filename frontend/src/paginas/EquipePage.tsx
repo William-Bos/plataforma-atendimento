@@ -38,11 +38,13 @@ export default function EquipePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-8">
       <div>
-        <h1 className="text-2xl font-semibold">Equipe</h1>
-        <p className="text-sm text-stone-500">Pessoas, setores de atendimento e o que cada papel pode ver e fazer.</p>
+        <h1 className="text-2xl font-semibold">{aba === "filas" ? "Filas" : "Equipe"}</h1>
+        <p className="text-sm text-stone-500">
+          {aba === "filas" ? "Os setores que o cliente escolhe no WhatsApp e quem atende cada um." : "Pessoas da empresa e o que cada papel pode ver e fazer."}
+        </p>
       </div>
-      <nav role="tablist" className="flex gap-1 border-b border-stone-200">
-        {abas.map((a) => (
+      <nav role="tablist" className={`flex gap-1 border-b border-stone-200 ${aba === "filas" ? "hidden" : ""}`}>
+        {abas.filter((a) => a.id !== "filas").map((a) => (
           <NavLink
             key={a.id}
             role="tab"

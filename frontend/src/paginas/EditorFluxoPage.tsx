@@ -3,6 +3,7 @@ import {
   type Connection, type Edge,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { useEscuro } from "../lib/tema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -43,6 +44,7 @@ export default function EditorFluxoPage() {
 
 function Editor({ fluxo }: { fluxo: FluxoCompleto }) {
   const gestao = usePode()("automacoes");
+  const escuro = useEscuro();
   const cliente = useQueryClient();
   const navegar = useNavigate();
   const inicial = useMemo(() => paraTela(fluxo.rascunho), [fluxo.rascunho]);
@@ -185,6 +187,7 @@ function Editor({ fluxo }: { fluxo: FluxoCompleto }) {
         )}
         <div ref={area} className="min-w-0 flex-1 bg-stone-50">
           <ReactFlow
+            className={escuro ? "dark" : "light"}
             nodes={nos} edges={ligacoes} nodeTypes={tiposDeNo} onNodesChange={aoMudarNos} onEdgesChange={aoMudarLigacoes}
             onConnect={conectar} fitView fitViewOptions={{ maxZoom: 1 }} deleteKeyCode={gestao ? ["Backspace", "Delete"] : null}
             nodesDraggable={gestao} nodesConnectable={gestao} proOptions={{ hideAttribution: true }}
