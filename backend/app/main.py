@@ -19,6 +19,7 @@ from app.rotas import (
     fluxos,
     ia,
     licenca,
+    oficial,
     simulador,
 )
 from app.servicos.atendimento import ErroAtendimento
@@ -48,7 +49,7 @@ app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.spl
                    allow_methods=["*"], allow_headers=["*"])
 
 for modulo in (
-    acesso, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, licenca, simulador,
+    acesso, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, licenca, oficial, simulador,
 ):
     app.include_router(modulo.rotas)
 
@@ -62,7 +63,7 @@ async def verificar_licenca(requisicao: Request, seguir):
         and requisicao.method in {"POST", "PUT", "PATCH", "DELETE"}
         and caminho not in {"/api/login", "/api/logout", "/api/instalacao", "/api/licenca"}
     ):
-        edicao = "conecta" if caminho.startswith("/api/conecta/") else None
+        edicao = next((nome for nome in ("conecta", "oficial") if caminho.startswith(f"/api/{nome}/")), None)
         if not await asyncio.to_thread(operacao_liberada, edicao):
             return JSONResponse({"detail": "A operação requer uma licença ativa para esta edição."}, status_code=402)
     return await seguir(requisicao)

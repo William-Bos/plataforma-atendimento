@@ -1,11 +1,13 @@
 from typing import Annotated, Literal
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.canais import oficial
 from app.dependencias import Banco, Logado
 from app.esquemas import ContatoSaida, ConversaSaida, MensagemSaida, Modelo, Texto, Transferencia
 from app.modelos import (
@@ -17,12 +19,14 @@ from app.modelos import (
     EventoConversa,
     Fila,
     Mensagem,
+    TipoCanal,
     TipoMensagem,
     Usuario,
 )
 from app.relogio import agora
 from app.servicos import copiloto, ia
 from app.servicos.atendimento import Atendimento
+from app.servicos.licenca import operacao_liberada
 from app.servicos.memoria_ia import chave_pergunta
 
 rotas = APIRouter(prefix="/api/conversas", tags=["conversas"])
@@ -42,6 +46,12 @@ class PedidoCopiloto(Modelo):
     assistente_id: int
 
 
+class PedidoModeloOficial(Modelo):
+    nome: str = Field(min_length=1, max_length=512)
+    idioma: str = Field(pattern=r"^[a-zA-Z_]{2,12}$")
+    valores: list[Annotated[str, Field(min_length=1, max_length=800)]] = Field(max_length=20)
+
+
 def _visibilidade(usuario: Usuario):
     return or_(
         Conversa.atendente_id == usuario.id,
@@ -57,6 +67,7 @@ def conversa_saida(banco: Session, c: Conversa) -> ConversaSaida:
     )
     return ConversaSaida(
         id=c.id, estado=c.estado, contato=ContatoSaida.model_validate(c.contato), canal=c.canal.nome,
+        canal_tipo=c.canal.tipo,
         fila_id=c.fila_id, fila=c.fila.nome if c.fila else None, atendente_id=c.atendente_id,
         atendente=c.atendente.nome if c.atendente else None, nao_lidas=c.nao_lidas,
         ultima_mensagem_em=c.ultima_mensagem_em, ultima_mensagem=ultima,
@@ -212,6 +223,45 @@ def assumir(conversa_id: int, banco: Banco, usuario: Logado) -> ConversaSaida:
 def responder(conversa_id: int, dados: Texto, banco: Banco, usuario: Logado) -> MensagemSaida:
     conversa = _conversa(banco, conversa_id, usuario, precisa_assumir=True)
     msg = Atendimento(banco).responder(conversa, usuario, dados.texto.strip())
+    return MensagemSaida.model_validate(msg).model_copy(update={"autor": usuario.nome})
+
+
+def _modelos_oficiais(conversa: Conversa) -> list[dict]:
+    if conversa.canal.tipo != TipoCanal.OFICIAL:
+        return []
+    try:
+        return oficial.modelos(conversa.canal)
+    except (httpx.HTTPError, oficial.ErroOficial, ValueError) as erro:
+        raise HTTPException(503, "Não foi possível consultar os modelos aprovados da Meta") from erro
+
+
+@rotas.get("/{conversa_id}/modelos-oficial")
+def modelos_oficiais(conversa_id: int, banco: Banco, usuario: Logado) -> list[dict]:
+    return _modelos_oficiais(_conversa(banco, conversa_id, usuario, precisa_assumir=True))
+
+
+@rotas.post("/{conversa_id}/modelos-oficial", status_code=201)
+def enviar_modelo_oficial(
+    conversa_id: int, dados: PedidoModeloOficial, banco: Banco, usuario: Logado,
+) -> MensagemSaida:
+    if not operacao_liberada("oficial"):
+        raise HTTPException(402, "Ative uma licença da edição Oficial para enviar modelos.")
+    conversa = _conversa(banco, conversa_id, usuario, precisa_assumir=True)
+    modelo = next((
+        item for item in _modelos_oficiais(conversa) if (item["nome"], item["idioma"]) == (dados.nome, dados.idioma)
+    ), None)
+    if not modelo:
+        raise HTTPException(422, "Escolha um modelo aprovado pela Meta")
+    valores = [valor.strip() for valor in dados.valores]
+    if len(valores) != modelo["parametros"] or not all(valores):
+        raise HTTPException(422, "Preencha todos os parâmetros do modelo")
+    conteudo = {"name": dados.nome, "language": {"code": dados.idioma}}
+    if valores:
+        conteudo["components"] = [{"type": "body", "parameters": [{"type": "text", "text": v} for v in valores]}]
+    texto = modelo["texto"]
+    for numero, valor in enumerate(valores, start=1):
+        texto = texto.replace("{{" + str(numero) + "}}", valor)
+    msg = Atendimento(banco).enviar_modelo(conversa, usuario, texto, conteudo)
     return MensagemSaida.model_validate(msg).model_copy(update={"autor": usuario.nome})
 
 

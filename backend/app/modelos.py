@@ -260,6 +260,10 @@ class Mensagem(Base):
     id_externo: Mapped[str | None] = mapped_column(String(220), unique=True)
     envio_pendente: Mapped[bool | None] = mapped_column(Boolean, index=True)
     enviada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    id_envio_externo: Mapped[str | None] = mapped_column(String(220), unique=True)
+    entrega: Mapped[str | None] = mapped_column(String(24))
+    entrega_atualizada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    modelo_envio: Mapped[dict | None] = mapped_column(JSON)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
     usuario: Mapped[Usuario | None] = relationship()

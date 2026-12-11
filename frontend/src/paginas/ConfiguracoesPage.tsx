@@ -4,6 +4,7 @@ import AprendizadoIA from "../componentes/AprendizadoIA";
 import AssistentesIA from "../componentes/AssistentesIA";
 import BaseConhecimento from "../componentes/BaseConhecimento";
 import LicencaInstalacao from "../componentes/LicencaInstalacao";
+import WhatsAppOficial from "../componentes/WhatsAppOficial";
 import { api } from "../lib/api";
 import type { Empresa, RespostaRapida } from "../lib/tipos";
 
@@ -100,6 +101,7 @@ export default function ConfiguracoesPage() {
       <ModoTeste />
       <LicencaInstalacao />
       <WhatsApp />
+      <WhatsAppOficial />
       <AssistentesIA />
       <BaseConhecimento />
       <AprendizadoIA />

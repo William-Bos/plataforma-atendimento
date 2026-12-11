@@ -91,8 +91,10 @@ class Atendimento:
     def _enviar(self, conversa: Conversa, texto: str, origem: str, usuario: Usuario | None = None,
                 opcoes: list[dict] | None = None) -> Mensagem:
         msg = self._registrar(conversa, TipoMensagem.SAIDA, texto, origem, usuario, opcoes)
-        if conversa.canal.tipo == TipoCanal.CONECTA:
-            msg.envio_pendente = True
+        if conversa.canal.tipo in (TipoCanal.CONECTA, TipoCanal.OFICIAL):
+            msg.envio_pendente = self.pode_receber(conversa.canal, conversa.contato.telefone)
+            if not msg.envio_pendente:
+                msg.entrega = "bloqueada"
         else:
             canal_para(conversa.canal).enviar(conversa.canal, conversa.contato.telefone, texto, opcoes)
         return msg
@@ -339,6 +341,18 @@ class Atendimento:
 
     def anotar(self, conversa: Conversa, usuario: Usuario, texto: str) -> Mensagem:
         msg = self._registrar(conversa, TipoMensagem.NOTA, texto, "atendente", usuario)
+        self.confirmar()
+        return msg
+
+    def enviar_modelo(self, conversa: Conversa, usuario: Usuario, texto: str, modelo: dict) -> Mensagem:
+        if conversa.canal.tipo != TipoCanal.OFICIAL:
+            raise ErroAtendimento("Modelos aprovados são enviados pelo WhatsApp Oficial", 409)
+        if conversa.estado != E.HUMANO or conversa.atendente_id != usuario.id:
+            raise ErroAtendimento("Assuma a conversa antes de enviar um modelo", 409)
+        if not self.pode_receber(conversa.canal, conversa.contato.telefone):
+            raise ErroAtendimento("O contato está fora da lista do modo teste", 409)
+        msg = self._registrar(conversa, TipoMensagem.SAIDA, texto, "atendente", usuario)
+        msg.modelo_envio, msg.envio_pendente = modelo, True
         self.confirmar()
         return msg
 

@@ -72,6 +72,6 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 - Fase 2 (feito no código): perguntas pendentes, revisão de respostas da IA e da equipe, respostas reaproveitadas após aprovação e memória do contato.
 - Fase 2 (feito no código): copiloto com resumo e rascunho editável, assistente de reserva e métricas recentes de tempo, tokens e falhas.
 - Fase 3 (feito no código): bloco "Responder com IA" com caminhos para resposta, falta de fonte e falha.
-- Fase 3 (falta): edição Oficial (webhook Cloud API, envio, templates, configuração do número; túnel Cloudflare para testar local)
+- Fase 3 (feito no código): Oficial com webhook assinado, cadastro da conta e do número, texto, modelos de texto aprovados e status de entrega. Falta homologar com número de teste da Meta e domínio público.
 - Fase 4: campanhas/importação, bloco de agenda, webhooks de saída/API/n8n, relatórios, botão de atualizar, modo multiempresa
 - Em aberto com William: nome do produto e das edições, licença mensal x vitalícia, chip de teste, conta Meta Business, chave Groq, cláusula de risco de banimento no contrato

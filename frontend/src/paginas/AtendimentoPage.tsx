@@ -5,6 +5,7 @@ import Avatar from "../componentes/Avatar";
 import CopilotoIA from "../componentes/CopilotoIA";
 import Icone from "../componentes/Icone";
 import MemoriaContatoIA from "../componentes/MemoriaContatoIA";
+import ModeloWhatsApp from "../componentes/ModeloWhatsApp";
 import Modal from "../componentes/Modal";
 import { api } from "../lib/api";
 import { esperaDesde, hora, quando, telefone } from "../lib/formatar";
@@ -114,6 +115,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
   const cliente = useQueryClient();
   const [erro, setErro] = useState<string | null>(null);
   const [transferindo, setTransferindo] = useState(false);
+  const [modeloWhatsApp, setModeloWhatsApp] = useState(false);
   const [rascunhoIA, setRascunhoIA] = useState<{ texto: string } | null>(null);
   const { data: conversa, error: erroConversa } = useQuery({
     queryKey: ["conversa", conversaId],
@@ -183,6 +185,9 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
               </button>
             </>
           )}
+          {minha && conversa.canalTipo === "OFICIAL" && (
+            <button className="botao-leve" onClick={() => setModeloWhatsApp(true)}>Modelo do WhatsApp</button>
+          )}
         </header>
         {erro && <p className="bg-red-50 px-5 py-2 text-sm text-red-700">{erro}</p>}
         {podeMexer && <CopilotoIA conversaId={conversaId} podeRascunhar={minha} usarRascunho={(texto) => setRascunhoIA({ texto })} />}
@@ -202,9 +207,15 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
       </section>
       <PainelContato contato={conversa.contato} />
       {transferindo && <ModalTransferir conversa={conversa} aoFechar={() => setTransferindo(false)} />}
+      {minha && modeloWhatsApp && <ModeloWhatsApp conversaId={conversaId} aoFechar={() => setModeloWhatsApp(false)} />}
     </div>
   );
 }
+
+const STATUS_ENTREGA: Record<string, string> = {
+  processando: "Enviando", enviada: "Enviada", entregue: "Entregue", lida: "Lida",
+  falhou: "Falha no envio", indeterminada: "Entrega ainda não confirmada", bloqueada: "Bloqueada pelo modo teste",
+};
 
 function Balao({ m, conversaId }: { m: Mensagem; conversaId?: number }) {
   if (m.tipo === "SISTEMA")
@@ -216,6 +227,7 @@ function Balao({ m, conversaId }: { m: Mensagem; conversaId?: number }) {
   const doContato = m.tipo === "ENTRADA";
   const nota = m.tipo === "NOTA";
   const autor = nota ? `Nota de ${m.autor}` : m.origem === "bot" ? "Bot" : m.origem === "ia" ? "IA" : m.autor;
+  const entrega = m.envioPendente ? "Aguardando envio" : m.entrega ? STATUS_ENTREGA[m.entrega] : null;
   return (
     <div className={`flex ${doContato ? "justify-start" : "justify-end"}`}>
       <div
@@ -235,7 +247,7 @@ function Balao({ m, conversaId }: { m: Mensagem; conversaId?: number }) {
           </div>
         )}
         <p className="mt-1 text-right text-xs text-stone-500">
-          {m.envioPendente && "Aguardando envio · "}{hora(m.criadaEm)}
+          {entrega && `${entrega} · `}{hora(m.criadaEm)}
         </p>
         {conversaId && m.tipo === "SAIDA" && (m.origem === "ia" || m.origem === "atendente") && (
           <AvaliacaoResposta conversaId={conversaId} mensagem={m} />

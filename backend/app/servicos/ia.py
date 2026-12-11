@@ -45,12 +45,9 @@ def cifrar_chave(chave: str, provedor: str) -> bytes:
     return nonce + _cifrador().encrypt(nonce, chave.encode(), provedor.encode())
 
 
-def _decifrar_chave(assistente: AssistenteIA) -> str | None:
-    dados = assistente.chave_cifrada
-    if dados is None:
-        return None
+def decifrar_chave(dados: bytes, escopo: str) -> str:
     try:
-        return _cifrador().decrypt(dados[:12], dados[12:], assistente.provedor.encode()).decode()
+        return _cifrador().decrypt(dados[:12], dados[12:], escopo.encode()).decode()
     except (InvalidTag, ValueError) as erro:
         raise ErroIA("A credencial armazenada não pode ser aberta. Confira a chave da instalação.", 503) from erro
 
@@ -103,7 +100,7 @@ def responder(
     memoria_individual: str = "",
 ) -> RespostaIA:
     url = _endereco(assistente.provedor)
-    chave = _decifrar_chave(assistente)
+    chave = decifrar_chave(assistente.chave_cifrada, assistente.provedor) if assistente.chave_cifrada else None
     if chave and url.scheme != "https":
         raise ErroIA("Use HTTPS para conectar este provedor com uma chave.", 409)
     if not chave and assistente.provedor != "ollama":

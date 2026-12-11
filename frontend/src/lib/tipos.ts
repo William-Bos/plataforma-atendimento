@@ -49,6 +49,7 @@ export interface Conversa {
   estado: Estado;
   contato: Contato;
   canal: string;
+  canalTipo: "SIMULADO" | "CONECTA" | "OFICIAL";
   filaId: number | null;
   fila: string | null;
   atendenteId: number | null;
@@ -69,6 +70,7 @@ export interface Mensagem {
   autor: string | null;
   opcoes: { id: string; texto: string }[] | null;
   envioPendente: boolean | null;
+  entrega: string | null;
   criadaEm: string;
 }
 

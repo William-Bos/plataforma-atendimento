@@ -120,6 +120,7 @@ class MensagemSaida(Modelo):
     autor: str | None = None
     opcoes: list | None
     envio_pendente: bool | None = None
+    entrega: str | None = None
     criada_em: datetime
 
 
@@ -128,6 +129,7 @@ class ConversaSaida(Modelo):
     estado: str
     contato: ContatoSaida
     canal: str
+    canal_tipo: str
     fila_id: int | None
     fila: str | None
     atendente_id: int | None

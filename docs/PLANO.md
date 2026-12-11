@@ -6,7 +6,7 @@
 
 ## Produto
 Plataforma de atendimento no WhatsApp com IA, filas de atendentes e automações visuais, vendida para várias empresas. **Cada cliente instala no próprio servidor** (nada fica hospedado pelo dono do produto). Duas edições do mesmo código:
-- **Oficial**: API da Meta (Cloud API). Sem risco de banimento; paga mensagens de marketing/utilidade.
+- **Oficial**: API da Meta (Cloud API). Sujeita às regras e à cobrança da Meta.
 - **Conecta**: QR Code (Baileys). Sem custo de WhatsApp, com risco de banimento (contrato deve avisar).
 
 O cliente paga a própria IA (chave Groq/OpenAI dele; Ollama local opcional). Preço sugerido: implantação R$ 1.200 a 2.200 + licença mensal R$ 149 a 249.
@@ -52,7 +52,8 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [x] Editor visual (React Flow) + tela de automações
 - [x] Testar rascunho no simulador (?fluxo=ID)
 - [x] Bloco "Responder com IA" no editor e no motor. Possui caminhos para resposta, falta de fonte e falha. O teste automatizado exercita o caminho pelo simulador com assistente simulado.
-- [ ] Edição Oficial: webhook da Cloud API, envio, modelos de mensagem, cadastro do número
+- [x] Edição Oficial no código: cadastro do número, webhook assinado, troca de texto, modelos de texto aprovados e status de entrega no atendimento.
+- [ ] Validar a Oficial com um número de teste da Meta e um domínio público de homologação.
 
 ### Fase 4: campanhas, agenda e relatórios
 - [ ] Campanhas e importação de planilha (Conecta com limite/intervalo; Oficial só com modelos aprovados)

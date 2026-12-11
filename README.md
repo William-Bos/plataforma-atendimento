@@ -45,6 +45,14 @@ Envie uma mensagem de texto de um número autorizado, veja a conversa no painel 
 
 Em **Configurações → WhatsApp**, o gestor pode ativar a presença “digitando…” e mudar o intervalo entre envios. Se a conexão cair, o atendimento mostra um aviso. Respostas na fila exibem **Aguardando envio** até o serviço despachar a mensagem.
 
+### Ativar a edição Oficial
+
+Para homologar, use o número de teste da Meta. Configure em `.env` o segredo do aplicativo em `META_APP_SECRET` e um token aleatório de verificação em `META_VERIFY_TOKEN`. Suba a instalação com HTTPS e informe no painel em **Configurações → WhatsApp Oficial** os IDs do número e da conta empresarial e o token de acesso. O token de acesso fica cifrado pela chave da instalação.
+
+Cadastre na Meta a URL pública exibida no painel, terminada em `/api/oficial/webhook`, e o mesmo valor de `META_VERIFY_TOKEN`. Inscreva o aplicativo no campo de mensagens. O webhook verifica a assinatura das notificações com o segredo do aplicativo. [Documentação de webhooks da Meta](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/)
+
+Ative o modo teste e confirme a troca de texto com um destinatário autorizado. Depois de assumir a conversa no painel, use **Modelo do WhatsApp** para enviar um modelo de texto aprovado, com ou sem parâmetros posicionais no corpo. Confira os estados de entrega no atendimento. Quando a API não confirma um envio, a fila mostra o estado indeterminado para que a equipe possa conferir a entrega antes de reenviar. [Documentação do WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/)
+
 ### Configurar assistentes de IA
 
 Em **Configurações → Assistentes de IA**, o gestor escolhe o provedor e o modelo, escreve as instruções, define o tom de voz e salva a chave do provedor. Depois pode enviar uma pergunta de teste pelo próprio painel. O teste usa a configuração salva e consome a cota da empresa se o provedor cobrar.

@@ -22,6 +22,9 @@ class Configuracao(BaseSettings):
     ia_embeddings_url: str = ""
     ia_embeddings_modelo: str = ""
     ia_embeddings_chave: str = ""
+    meta_app_secret: str = ""
+    meta_verify_token: str = ""
+    meta_graph_versao: str = "v26.0"
 
 
 @lru_cache
