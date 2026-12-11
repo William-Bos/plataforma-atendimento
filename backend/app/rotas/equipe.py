@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.dependencias import Banco, Gestor, Logado, exige
 from app.esquemas import FilaEntrada, FilaSaida, PapelEntrada, PapelSaida, Presenca, UsuarioEntrada, UsuarioSaida
-from app.modelos import Conversa, EstadoConversa, Fila, Papel, Usuario
+from app.modelos import Conversa, EstadoConversa, Fila, Papel, SessaoLogin, Usuario
 from app.modelos import Presenca as PresencaEnum
 from app.permissoes import PERMISSOES
 from app.seguranca import gerar_hash_senha
@@ -31,6 +31,8 @@ def _aplicar(banco, usuario: Usuario, dados: UsuarioEntrada) -> None:
     usuario.papel_id = dados.papel_id
     if dados.senha:
         usuario.senha_hash = gerar_hash_senha(dados.senha)
+        if usuario.id is not None:  # senha trocada pela gestão: derruba os aparelhos logados
+            banco.execute(delete(SessaoLogin).where(SessaoLogin.usuario_id == usuario.id))
     usuario.filas = list(banco.scalars(select(Fila).where(Fila.id.in_(dados.filas))))
 
 
@@ -66,6 +68,21 @@ def editar_usuario(usuario_id: int, dados: UsuarioEntrada, banco: Banco, eu: Equ
     _aplicar(banco, usuario, dados)
     if not usuario.ativo:
         usuario.presenca = PresencaEnum.OFFLINE
+    banco.commit()
+    return UsuarioSaida.model_validate(usuario)
+
+
+@rotas.post("/usuarios/{usuario_id}/2fa/remover")
+def remover_2fa(usuario_id: int, banco: Banco, eu: Equipe) -> UsuarioSaida:
+    """Para quem perdeu o celular e os códigos de recuperação: desliga o autenticador e derruba as sessões."""
+    usuario = banco.get(Usuario, usuario_id) or _nao_achou()
+    if usuario.id == eu.id:
+        raise HTTPException(409, "Para o seu próprio acesso, use Minha conta.")
+    if usuario.perfil == "GESTOR" and eu.perfil != "GESTOR":
+        raise HTTPException(403, "Só um administrador pode fazer isso")
+    usuario.totp_ativo, usuario.totp_segredo, usuario.totp_ultimo_passo = False, None, None
+    usuario.codigos_recuperacao = None
+    banco.execute(delete(SessaoLogin).where(SessaoLogin.usuario_id == usuario.id))
     banco.commit()
     return UsuarioSaida.model_validate(usuario)
 

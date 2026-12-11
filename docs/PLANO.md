@@ -93,3 +93,11 @@ Risco que fica (decidir depois): com licença vencida, as mensagens recebidas (w
 - Arquivos: CSV/TXT/MD recusam binário e caracteres de controle; nomes importados neutralizam fórmula de planilha. API sem `/docs` (liga com `EXPOR_DOCS=true`), erros 500 sem detalhes, `Cache-Control: no-store`.
 - Banco: sem SQL montado por texto (só ORM e consultas fixas com parâmetros).
 - Design: pulso de confirmação, troca de ícones com blur, efeito elástico nas bordas da rolagem, login em etapas, alvos de 44 px, opções avançadas recolhidas, retorno visual imediato (< 100 ms), respeita "reduzir movimento".
+
+### Complemento do reforço (11/12/2026)
+Duas sessões fizeram o mesmo reforço ao mesmo tempo; ficou a versão de `bd77e96` (tentativas no banco, códigos de recuperação, papéis). A minha ficou só no branch local `backup/seguranca-claude-local`. Completei o que faltava nela:
+- Gestão desliga o autenticador de quem perdeu o celular e os códigos (`POST /api/usuarios/{id}/2fa/remover`, botão na Equipe; derruba as sessões; só administrador mexe em administrador).
+- Senha trocada pela gestão derruba as sessões abertas daquela pessoa.
+- "Repita a senha" também no cadastro da equipe.
+- Content-Security-Policy e HSTS no nginx.
+Pontos de atenção: `/api/eu/2fa/iniciar` não pede a senha (quem roubar uma sessão aberta pode ligar o autenticador, mas a gestão agora consegue remover); sem `IA_CHAVE_CRIPTOGRAFIA`, o segredo do autenticador é cifrado com chave derivada do endereço do banco (o instalar.sh sempre gera a chave); o bloqueio por e-mail permite que alguém trave a conta de outra pessoa por 15 min errando a senha de propósito.

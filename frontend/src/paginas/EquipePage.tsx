@@ -106,6 +106,12 @@ function FormUsuario({ usuario, filas, papeis, admin, aoFechar }: { usuario: Usu
     papelId: usuario?.papelId ?? (null as number | null),
     sessaoMinutos: usuario?.sessaoMinutos ?? (null as number | null),
   });
+  const [confirmacao, setConfirmacao] = useState("");
+  const [erroSenha, setErroSenha] = useState("");
+  const remover2fa = useMutation({
+    mutationFn: () => api(`/usuarios/${usuario?.id}/2fa/remover`, { corpo: {} }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ["usuarios"] }),
+  });
   const salvar = useMutation({
     mutationFn: () =>
       api(usuario ? `/usuarios/${usuario.id}` : "/usuarios", { metodo: usuario ? "PUT" : "POST", corpo: { ...dados, senha: dados.senha || null } }),
@@ -117,6 +123,8 @@ function FormUsuario({ usuario, filas, papeis, admin, aoFechar }: { usuario: Usu
   });
   function enviar(e: FormEvent) {
     e.preventDefault();
+    if (dados.senha && dados.senha !== confirmacao) return setErroSenha("A confirmação não é igual à senha.");
+    setErroSenha("");
     salvar.mutate();
   }
   const alternarFila = (id: number) => setDados({ ...dados, filas: dados.filas.includes(id) ? dados.filas.filter((f) => f !== id) : [...dados.filas, id] });
@@ -162,6 +170,21 @@ function FormUsuario({ usuario, filas, papeis, admin, aoFechar }: { usuario: Usu
           <span className="rotulo">{usuario ? "Nova senha (deixe vazio para manter)" : "Senha inicial"}</span>
           <input className="campo" type="password" minLength={8} required={!usuario} value={dados.senha} onChange={(e) => setDados({ ...dados, senha: e.target.value })} />
         </label>
+        {dados.senha && (
+          <label className="block">
+            <span className="rotulo">Repita a senha</span>
+            <input className="campo" type="password" autoComplete="new-password" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} required />
+          </label>
+        )}
+        {erroSenha && <p className="text-sm text-red-600">{erroSenha}</p>}
+        {usuario?.totpAtivo && (
+          <p className="flex items-center gap-3 text-sm text-stone-600">
+            Verificação em duas etapas ligada.
+            <button type="button" className="botao-leve" disabled={remover2fa.isPending || remover2fa.isSuccess} onClick={() => remover2fa.mutate()}>
+              {remover2fa.isSuccess ? "Removida" : "Remover (perdeu o celular)"}
+            </button>
+          </p>
+        )}
         <div>
           <span className="rotulo">Filas que atende</span>
           <div className="flex flex-wrap gap-2">

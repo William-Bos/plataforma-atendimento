@@ -87,3 +87,26 @@ def test_primeira_configuracao_exige_codigo_quando_definido(cliente, monkeypatch
     assert cliente.post("/api/instalacao", json=dados).status_code == 403
     assert cliente.post("/api/instalacao", json={**dados, "codigo": "errado"}).status_code == 403
     assert cliente.post("/api/instalacao", json={**dados, "codigo": "abc123"}).status_code == 201
+
+
+def test_gestao_remove_autenticador_e_troca_de_senha_derruba_sessoes(cliente, gestor):
+    from app.relogio import agora
+    from app.servicos import seguranca_conta as sc
+    from tests.conftest import criar_atendente
+
+    ana = criar_atendente(cliente, gestor, "Ana Lima", "ana@sorrisopleno.com.br", [1])
+    segredo = cliente.post("/api/eu/2fa/iniciar", headers=ana["h"]).json()["segredo"]
+    passo = int(agora().timestamp()) // 30
+    assert cliente.post("/api/eu/2fa/ativar", headers=ana["h"], json={"codigo": sc._codigo(segredo, passo)}).status_code == 200
+    rota = f"/api/usuarios/{ana['id']}/2fa/remover"
+    assert cliente.post(rota, headers=ana["h"]).status_code == 403
+    assert cliente.post(rota, headers=gestor).json()["totpAtivo"] is False
+    assert cliente.get("/api/eu", headers=ana["h"]).status_code == 401  # sessões derrubadas
+
+    nova = cliente.post("/api/login", json={"email": "ana@sorrisopleno.com.br", "senha": "senha-forte-2"}).json()
+    cabecalho = {"Authorization": f"Bearer {nova['token']}"}
+    usuario = cliente.get("/api/usuarios", headers=gestor).json()
+    dados = next(u for u in usuario if u["id"] == ana["id"])
+    assert cliente.put(f"/api/usuarios/{ana['id']}", headers=gestor, json={
+        **dados, "filas": [f["id"] for f in dados["filas"]], "senha": "OutraSenha2026"}).status_code == 200
+    assert cliente.get("/api/eu", headers=cabecalho).status_code == 401
