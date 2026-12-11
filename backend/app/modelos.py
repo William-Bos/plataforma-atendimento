@@ -65,7 +65,7 @@ class Empresa(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     nome: Mapped[str] = mapped_column(String(120))
-    cor_primaria: Mapped[str] = mapped_column(String(7), default="#4f46e5")
+    cor_primaria: Mapped[str] = mapped_column(String(7), default="#0e8f9a")
     logo_url: Mapped[str | None] = mapped_column(String(500))
     fuso: Mapped[str] = mapped_column(String(60), default="America/Sao_Paulo")
     # {"seg": ["08:00", "18:00"], ..., "dom": null}

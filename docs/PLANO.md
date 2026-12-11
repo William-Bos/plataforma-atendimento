@@ -120,3 +120,6 @@ Base criada pela sessão da nuvem (`Confirmado`, `IconeTroca`, `Elastico`, class
 - Permissões novas: `respostas_rapidas` (antes exigia `configuracoes`) e `integracoes` (antes exigia `canais`). Papéis já criados que tinham `canais` precisam ganhar `integracoes` na tela de papéis.
 - Atendimento: lista ocupa a altura toda, abas Minhas/Fila/Bot/Todas, botão "Encerradas", telas vazias com orientação.
 - Modo escuro: botão lua/sol no menu; segue o sistema até a pessoa escolher (`lib/tema.ts`, variáveis de cor em `index.css`).
+
+### Tema visual (11/12)
+William escolheu o tema **Oceano** (azul-petróleo #0e8f9a, neutros frios; modo escuro azul-marinho). Hover de abas e menu só muda a cor, em 320 ms. A cor da marca de cada empresa continua configurável em Configurações > Empresa; a migração 0019 troca as cores padrão antigas (#0f766e e #4f46e5) pela nova.
