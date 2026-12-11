@@ -1,7 +1,7 @@
 # Sobe a plataforma completa. Em produção, use o instalar.sh (gera o .env e liga o HTTPS).
 services:
   banco:
-    image: postgres:16-alpine
+    build: ./banco
     restart: unless-stopped
     environment:
       POSTGRES_DB: plataforma
@@ -29,6 +29,10 @@ services:
       IA_OLLAMA_URL: ${IA_OLLAMA_URL:-}
       LICENCA_INSTALACAO: ${LICENCA_INSTALACAO:-}
       LICENCA_CHAVE_PUBLICA: ${LICENCA_CHAVE_PUBLICA:-}
+      SITES_CONHECIMENTO: ${SITES_CONHECIMENTO:-}
+      IA_EMBEDDINGS_URL: ${IA_EMBEDDINGS_URL:-}
+      IA_EMBEDDINGS_MODELO: ${IA_EMBEDDINGS_MODELO:-}
+      IA_EMBEDDINGS_CHAVE: ${IA_EMBEDDINGS_CHAVE:-}
     networks: [default, avisos]
     depends_on:
       banco:
@@ -50,6 +54,9 @@ services:
       REDIS_URL: redis://redis:6379
       LICENCA_INSTALACAO: ${LICENCA_INSTALACAO:-}
       LICENCA_CHAVE_PUBLICA: ${LICENCA_CHAVE_PUBLICA:-}
+      IA_EMBEDDINGS_URL: ${IA_EMBEDDINGS_URL:-}
+      IA_EMBEDDINGS_MODELO: ${IA_EMBEDDINGS_MODELO:-}
+      IA_EMBEDDINGS_CHAVE: ${IA_EMBEDDINGS_CHAVE:-}
     networks: [default, avisos]
     depends_on:
       api:

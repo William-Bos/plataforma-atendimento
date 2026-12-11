@@ -8,6 +8,7 @@ import httpx
 from app.canais.conecta import enviar_pendentes
 from app.db import FabricaSessao
 from app.servicos.atendimento import Atendimento
+from app.servicos.conhecimento import indexar_pendentes
 from app.servicos.fluxos import retomar_esperas
 from app.servicos.licenca import operacao_liberada
 from app.tempo_real import avisar
@@ -27,6 +28,11 @@ def _enviar_pendentes() -> None:
         avisar({"tipo": "mensagem"})
 
 
+def _indexar_pendentes() -> None:
+    if operacao_liberada():
+        indexar_pendentes()
+
+
 async def _repetir(nome, executar, intervalo) -> None:
     while True:
         try:
@@ -43,6 +49,7 @@ async def executar_tarefas() -> None:
     async with asyncio.TaskGroup() as grupo:
         grupo.create_task(_repetir("retomar esperas", _retomar_esperas, 5))
         grupo.create_task(_repetir("despachar mensagens", _enviar_pendentes, 1))
+        grupo.create_task(_repetir("indexar conhecimento", _indexar_pendentes, 5))
 
 
 if __name__ == "__main__":

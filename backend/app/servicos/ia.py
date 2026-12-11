@@ -71,7 +71,7 @@ def _endereco(provedor: str) -> httpx.URL:
     return base.copy_with(path=base.path.rstrip("/") + "/chat/completions")
 
 
-def _solicitar(url: httpx.URL, cabecalhos: dict, dados: dict) -> dict:
+def solicitar_provedor(url: httpx.URL, cabecalhos: dict, dados: dict) -> dict:
     try:
         with (
             httpx.Client(timeout=httpx.Timeout(20, connect=4), trust_env=False, follow_redirects=False) as cliente,
@@ -100,7 +100,7 @@ def responder(assistente: AssistenteIA, pergunta: str) -> RespostaIA:
     if not chave and assistente.provedor != "ollama":
         raise ErroIA("Salve uma chave para este provedor antes de testar.", 409)
     limite = "max_tokens" if assistente.provedor == "ollama" else "max_completion_tokens"
-    resposta = _solicitar(url, {"Authorization": f"Bearer {chave}"} if chave else {}, {
+    resposta = solicitar_provedor(url, {"Authorization": f"Bearer {chave}"} if chave else {}, {
         "model": assistente.modelo,
         "messages": [
             {"role": "system", "content": f"{assistente.prompt}\n\nTom de voz: {assistente.tom}"},

@@ -8,6 +8,7 @@ dependencies = [
     "cryptography>=46",
     "fastapi>=0.167.0",
     "httpx>=0.29.0",
+    "pgvector>=0.4,<1",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "redis>=6.4,<8",

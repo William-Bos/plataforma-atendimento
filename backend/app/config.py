@@ -18,6 +18,10 @@ class Configuracao(BaseSettings):
     ia_ollama_url: str = ""
     licenca_instalacao: str = ""
     licenca_chave_publica: str = ""
+    sites_conhecimento: str = ""
+    ia_embeddings_url: str = ""
+    ia_embeddings_modelo: str = ""
+    ia_embeddings_chave: str = ""
 
 
 @lru_cache

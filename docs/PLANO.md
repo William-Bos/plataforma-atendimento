@@ -38,7 +38,8 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [x] Redis e trabalhador de tarefas no Compose. Esperas e envios ficam no PostgreSQL. Em Docker, a espera foi retomada após reiniciar o trabalhador com Redis desligado e os avisos voltaram após subir o Redis. A suíte verifica dois consumidores disputando a mesma espera.
 - [x] Assistentes de IA configuráveis no painel: instruções, tom, modelo, credencial cifrada por instalação e teste de texto (`ProvedorIA`: Groq, OpenAI compatível, Ollama). Teste automatizado usa provedor simulado.
 - [ ] Validar os três provedores em ambiente real, incluindo credencial inválida, cota e endereço local.
-- [ ] Base de conhecimento (FAQ, documentos, site) com busca em português + pgvector
+- [x] Base de conhecimento com FAQ, documentos TXT/Markdown e páginas HTTPS de origens autorizadas. A busca textual usa português, e o trabalhador pode indexar vetores no pgvector com um provedor de embeddings configurado.
+- [ ] Validar a busca semântica com o modelo e o conteúdo da instalação real.
 - [ ] Orientações com gatilho (rascunho/publicada), teste de rascunho
 - [ ] Memória de respostas aprovadas (👍/👎), perguntas pendentes, aprender com a equipe, memória do cliente
 - [ ] Copiloto do atendente (resumo e rascunho), roteamento de modelos, desempenho da IA

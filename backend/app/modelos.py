@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -123,6 +124,28 @@ class FilaMembro(Base):
 
     fila_id: Mapped[int] = mapped_column(ForeignKey("fila.id", ondelete="CASCADE"), primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"), primary_key=True)
+
+
+class FonteConhecimento(Base):
+    __tablename__ = "fonte_conhecimento"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(160))
+    tipo: Mapped[str] = mapped_column(String(15))
+    referencia: Mapped[str | None] = mapped_column(String(1000))
+    conteudo: Mapped[str] = mapped_column(Text)
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class TrechoConhecimento(Base):
+    __tablename__ = "trecho_conhecimento"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fonte_id: Mapped[int] = mapped_column(ForeignKey("fonte_conhecimento.id", ondelete="CASCADE"), index=True)
+    texto: Mapped[str] = mapped_column(Text)
+    vetor: Mapped[list[float] | None] = mapped_column(Vector())
+    modelo_vetor: Mapped[str | None] = mapped_column(String(80))
+    vetor_tentar_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AssistenteIA(Base):

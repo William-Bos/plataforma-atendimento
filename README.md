@@ -53,6 +53,14 @@ O instalador gera `IA_CHAVE_CRIPTOGRAFIA` no `.env`. Em desenvolvimento, gere es
 
 Por padrão, **OpenAI compatível** usa `https://api.openai.com/v1`. Para outro servidor compatível, o responsável pela instalação define `IA_OPENAI_URL` com a URL HTTPS base. Para **Ollama**, define `IA_OLLAMA_URL` com a URL OpenAI compatível, incluindo `/v1`, acessível pela API.
 
+### Organizar a base de conhecimento
+
+Em **Configurações → Base de conhecimento**, cadastre perguntas frequentes, carregue documentos TXT ou Markdown em UTF-8 ou importe uma página HTML. As páginas precisam usar HTTPS e pertencer às origens definidas no `.env` em `SITES_CONHECIMENTO`, separadas por vírgulas. Exemplo de origem: `https://ajuda.suaempresa.com.br`.
+
+A busca textual usa português no PostgreSQL. Para adicionar busca semântica, configure `IA_EMBEDDINGS_URL` com a URL base de um provedor OpenAI compatível que ofereça embeddings, incluindo `/v1`, e informe `IA_EMBEDDINGS_MODELO`. Se o provedor exigir credencial, defina `IA_EMBEDDINGS_CHAVE` e use HTTPS. O trabalhador indexa os trechos em segundo plano. A busca textual continua disponível durante a indexação ou se o provedor estiver fora do ar.
+
+O Compose instala a extensão pgvector na imagem do banco. Para rodar fora do Compose, instale a extensão para a versão do PostgreSQL usada pelo ambiente antes de aplicar as migrações.
+
 ### Emitir e ativar licenças
 
 Na máquina do emissor, em `backend/`, rode `uv run python -m app.licenca_emissor gerar-chave /caminho/privado/chave.ed25519`. Guarde o arquivo da chave privada fora do repositório e das instalações dos clientes. Copie somente a chave pública exibida para `LICENCA_CHAVE_PUBLICA` no `.env` da instalação.
