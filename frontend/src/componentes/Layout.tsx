@@ -62,16 +62,24 @@ export default function Layout() {
   return (
     <div className="flex h-screen">
       <aside className="flex w-60 shrink-0 flex-col border-r border-stone-200 bg-white">
-        <div className="flex items-center gap-3 px-5 py-5">
+        {/* Marca da empresa: sem logo, mostra o espaço reservado para ela (quem configura clica e vai direto ao lugar de trocar). */}
+        <NavLink
+          to={pode("configuracoes") ? "/configuracoes/empresa" : "/"}
+          title={pode("configuracoes") ? "Trocar logo e nome da empresa" : empresa?.nome}
+          className="mx-3 mt-4 mb-3 flex items-center gap-3 rounded-xl px-2 py-2 outline-none transition-colors duration-500 hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-marca/40"
+        >
           {empresa?.logoUrl ? (
-            <img src={empresa.logoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" />
+            <img src={empresa.logoUrl} alt={`Logo de ${empresa.nome}`} className="h-10 w-10 shrink-0 rounded-lg object-contain" />
           ) : (
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-marca text-sm font-bold text-white">
-              {empresa?.nome.slice(0, 1)}
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border-2 border-dashed border-stone-300 text-[9px] font-semibold uppercase tracking-wider text-stone-400">
+              Logo
             </span>
           )}
-          <span className="truncate font-semibold">{empresa?.nome}</span>
-        </div>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate font-semibold">{empresa?.nome || "Nome da empresa"}</span>
+            {!empresa?.logoUrl && pode("configuracoes") && <span className="block truncate text-xs text-stone-400">Adicionar logo</span>}
+          </span>
+        </NavLink>
         <nav className="flex-1 space-y-1 px-3">
           {itens
             .filter((i) => !i.precisa || [i.precisa].flat().some((p) => pode(p)))
