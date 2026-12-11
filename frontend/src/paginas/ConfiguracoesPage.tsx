@@ -113,19 +113,10 @@ function DadosEmpresa() {
   return (
       <form onSubmit={enviar} className="space-y-6 rounded-xl border border-stone-200 bg-white p-6">
         <h2 className="font-semibold">Marca</h2>
-        <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-          <label className="block">
-            <span className="rotulo">Nome da empresa</span>
-            <input className="campo" value={dados.nome} onChange={(e) => setDados({ ...dados, nome: e.target.value })} required minLength={2} />
-          </label>
-          <label className="block">
-            <span className="rotulo">Cor principal</span>
-            <div className="flex items-center gap-2">
-              <input type="color" className="h-10 w-12 cursor-pointer rounded border border-stone-300" value={dados.corPrimaria} onChange={(e) => setDados({ ...dados, corPrimaria: e.target.value })} />
-              <input className="campo" value={dados.corPrimaria} onChange={(e) => setDados({ ...dados, corPrimaria: e.target.value })} pattern="^#[0-9a-fA-F]{6}$" />
-            </div>
-          </label>
-        </div>
+        <label className="block">
+          <span className="rotulo">Nome da empresa</span>
+              <input className="campo" value={dados.nome} onChange={(e) => setDados({ ...dados, nome: e.target.value })} required minLength={2} />
+        </label>
         <label className="block">
           <span className="rotulo">Endereço da logo (URL da imagem)</span>
           <input className="campo" value={dados.logoUrl ?? ""} onChange={(e) => setDados({ ...dados, logoUrl: e.target.value || null })} placeholder="https://…" />

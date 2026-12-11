@@ -49,7 +49,6 @@ export function useEmpresa() {
   const empresa = consulta.data;
   useEffect(() => {
     if (!empresa) return;
-    document.documentElement.style.setProperty("--cor", empresa.corPrimaria);
     document.title = `${empresa.nome} · Atendimento`;
   }, [empresa]);
   return consulta;
