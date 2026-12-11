@@ -5,6 +5,7 @@ import type { Papel } from "../lib/tipos";
 import Confirmado from "./Confirmado";
 import Icone from "./Icone";
 import Modal from "./Modal";
+import SegurarParaConfirmar from "./SegurarParaConfirmar";
 
 type Permissao = { chave: string; nome: string; descricao: string; grupo: string };
 
@@ -158,9 +159,11 @@ function FormPapel({ papel, base, permissoes, aoFechar }: { papel: Papel | null;
         <div className="flex items-center gap-3">
           <button className="botao flex-1" disabled={salvar.isPending}>{salvar.isPending ? "Salvando…" : "Salvar papel"}</button>
           {papel && (
-            <button type="button" className="botao-leve text-red-700" onClick={() => apagar.mutate()} disabled={apagar.isPending || papel.pessoas > 0} title={papel.pessoas > 0 ? "Troque o papel das pessoas antes de apagar" : undefined}>
-              Apagar
-            </button>
+            <span title={papel.pessoas > 0 ? "Troque o papel das pessoas antes de apagar" : undefined}>
+              <SegurarParaConfirmar className="botao-leve text-red-700" aoConfirmar={() => apagar.mutate()} desativado={apagar.isPending || papel.pessoas > 0}>
+                Segure para apagar
+              </SegurarParaConfirmar>
+            </span>
           )}
           {salvar.isSuccess && <Confirmado />}
         </div>

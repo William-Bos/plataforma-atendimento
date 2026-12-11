@@ -127,3 +127,10 @@ William escolheu o tema **Oceano** (azul-petróleo #0e8f9a, neutros frios; modo 
 ### Paleta do produto (11/12/2026)
 - A cor deixou de ser escolha da empresa: o painel usa a paleta do produto, a mesma para todos (o campo `cor_primaria` continua no banco, mas a tela não mostra nem aplica).
 - William escolheu "Índigo suave" entre 10 mockups (https://claude.ai/artifact/UiYR1SoLsMWqqjr8DCt75g): índigo `#5b5fd6` (escuro `#7175ea`), neutros levemente lavanda. Tudo em `frontend/src/index.css`.
+
+### Movimento (11/12/2026, pedido do William)
+- Mola (`--mola`, `--mola-suave` em `index.css`, curvas `linear()`): janelas, cartões e telas entram com leve passada do ponto.
+- Microinterações: botão magnético (`lib/movimento.ts`), contador que estica (`Contador`), segurar para confirmar (`SegurarParaConfirmar`: encerrar conversa, apagar papel), arrastar janela para baixo para fechar (`Modal`), abas arrastáveis com pílula deslizante (`Deslizante`).
+- Navegação: View Transitions (`viewTransition` nos links do menu, configurações e equipe; o menu fica parado e o conteúdo desliza).
+- Rolagem: `.revelar` (aparece ao entrar na tela, `animation-timeline: view()`); números dos relatórios correm até o valor.
+- Tudo respeita "reduzir movimento" do sistema.

@@ -50,6 +50,7 @@ export default function EquipePage() {
             role="tab"
             aria-selected={aba === a.id}
             to={`/equipe/${a.id}`}
+            viewTransition
             className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${aba === a.id ? "border-marca font-medium text-marca" : "border-transparent text-stone-500 hover:text-stone-800"}`}
           >
             <Icone nome={a.icone} className="h-4 w-4" />

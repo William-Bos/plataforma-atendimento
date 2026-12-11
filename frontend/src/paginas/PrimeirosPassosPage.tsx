@@ -68,7 +68,7 @@ export default function PrimeirosPassosPage() {
           const ok = concluido(p);
           const atual = p === proximo;
           return (
-            <li key={p.id} className={`rounded-xl border bg-white p-5 transition-[opacity,filter,box-shadow] duration-200 ${atual ? "border-marca/40 shadow-sm ring-2 ring-marca/10" : "border-stone-200"} ${!atual && !ok ? "opacity-70" : ""}`}>
+            <li key={p.id} className={`revelar rounded-xl border bg-white p-5 transition-[opacity,filter,box-shadow] duration-200 ${atual ? "border-marca/40 shadow-sm ring-2 ring-marca/10" : "border-stone-200"} ${!atual && !ok ? "opacity-70" : ""}`}>
               <div className="flex items-start gap-4">
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${ok ? "pulso-sucesso relative bg-emerald-100 text-emerald-700" : atual ? "bg-marca text-white" : "bg-stone-100 text-stone-500"}`}>
                   {ok ? <Icone nome="ok" className="h-4 w-4" /> : <span className="text-sm font-semibold">{i + 1}</span>}

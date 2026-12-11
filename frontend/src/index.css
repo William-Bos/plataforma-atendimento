@@ -2,6 +2,9 @@
 
 :root {
   --cor: #5b5fd6;
+  /* Mola: passa um pouco do ponto e volta (curva de mola em linear()). */
+  --mola: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077 20.4%, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --mola-suave: linear(0, 0.06, 0.22 6%, 0.68 16%, 0.93 24%, 1.03 31%, 1.05 36%, 1.03 44%, 1 56%, 0.995 66%, 1);
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #17182a;
   background: #f6f6fb;
@@ -147,9 +150,9 @@ select.campo {
 /* Foco por etapas: o passo ativo é nítido; o resto fica em segundo plano. */
 .etapa-ativa { transition: opacity 220ms, filter 220ms, transform 220ms; }
 .etapa-inativa { opacity: 0.45; filter: blur(1.5px); pointer-events: none; }
-.surgir { animation: surgir 220ms ease-out 1; }
+.surgir { animation: surgir 560ms var(--mola) 1; }
 @keyframes surgir {
-  from { opacity: 0; transform: translateY(8px); filter: blur(3px); }
+  from { opacity: 0; transform: translateY(10px) scale(0.985); filter: blur(3px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
 .esqueleto { background: linear-gradient(90deg, #e2e3f0 25%, #f6f6fb 50%, #e2e3f0 75%); background-size: 200% 100%; animation: brilho 1.2s infinite; border-radius: 0.5rem; }
@@ -211,3 +214,46 @@ select.campo {
 .dark .shadow-sm, .dark .shadow-lg, .dark .shadow-xl { --tw-shadow-color: rgb(0 0 0 / 0.5); }
 .dark .esqueleto { background: linear-gradient(90deg, #1b1c31 25%, #26283f 50%, #1b1c31 75%); background-size: 200% 100%; }
 .dark .bg-stone-900\/40 { background-color: rgb(0 0 0 / 0.6); }
+
+/* ---- movimento com peso (mola) e microinterações ---- */
+/* Botão magnético: --mx/--my vêm de lib/movimento.ts; volta ao centro com mola. */
+.botao {
+  translate: var(--mx, 0) var(--my, 0);
+  transition: translate 500ms var(--mola-suave), transform 140ms ease, opacity 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+}
+/* Cartões clicáveis têm peso: sobem de leve ao passar o mouse e afundam ao clicar. */
+button.rounded-xl, a.rounded-xl {
+  transition: translate 450ms var(--mola-suave), scale 180ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+button.rounded-xl:not(:disabled):hover, a.rounded-xl:hover { translate: 0 -2px; box-shadow: 0 8px 20px -12px rgb(20 20 50 / 0.25); }
+button.rounded-xl:not(:disabled):active, a.rounded-xl:active { scale: 0.985; }
+/* Janela: entra crescendo com mola; sai descendo; ao arrastar segue o dedo e volta com mola se soltar cedo. */
+.janela-modal { animation: janela-entra 560ms var(--mola) 1; transition: transform 450ms var(--mola-suave); }
+.janela-modal.arrastando { transition: none; }
+.janela-modal.saindo { animation: janela-sai 220ms ease-in forwards; }
+.fundo-modal.saindo { animation: fundo 220ms ease-in reverse forwards; }
+@keyframes janela-entra { from { opacity: 0; transform: translateY(16px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes janela-sai { to { opacity: 0; transform: translateY(40px) scale(0.97); } }
+/* Contador que estica quando o número muda. */
+.contador-esticar { animation: esticar 520ms var(--mola) 1; transform-origin: center; }
+@keyframes esticar { 0% { transform: scaleX(1); } 25% { transform: scaleX(1.45) scaleY(0.85); } 100% { transform: none; } }
+/* Segurar para confirmar: a barra enche no tempo pedido; soltando antes, volta com mola. */
+.segurar-barra { transform: scaleX(0); transform-origin: left; transition: transform 400ms var(--mola-suave); }
+.segurar.segurando .segurar-barra { transform: scaleX(1); transition: transform var(--tempo, 1200ms) linear; }
+.segurar.segurando { scale: 0.98; }
+/* Revelação por rolagem: o item aparece quando entra na tela. */
+@supports (animation-timeline: view()) {
+  .revelar { animation: revelar linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  @keyframes revelar { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+}
+/* Troca de telas (View Transitions): o menu fica parado e o conteúdo desliza e aparece. */
+.barra-lateral { view-transition-name: menu; }
+.conteudo-tela { view-transition-name: conteudo; }
+::view-transition-old(conteudo) { animation: tela-sai 160ms ease-in both; }
+::view-transition-new(conteudo) { animation: tela-entra 420ms var(--mola-suave) both; }
+@keyframes tela-sai { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes tela-entra { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .botao, button.rounded-xl, a.rounded-xl { translate: none !important; }
+}

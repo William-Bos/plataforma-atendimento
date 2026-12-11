@@ -10,6 +10,7 @@ import type { Conversa, Presenca, Usuario } from "../lib/tipos";
 import Avatar from "./Avatar";
 import AvisoSessao from "./AvisoSessao";
 import { medirItem } from "./Deslizante";
+import Contador from "./Contador";
 import Elastico from "./Elastico";
 import Icone, { type NomeIcone } from "./Icone";
 import IconeTroca from "./IconeTroca";
@@ -74,7 +75,7 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-stone-200 bg-white">
+      <aside className="barra-lateral flex w-60 shrink-0 flex-col border-r border-stone-200 bg-white">
         {/* Marca da empresa: sem logo, mostra o espaço reservado para ela (quem configura clica e vai direto ao lugar de trocar). */}
         <NavLink
           to={pode("configuracoes") ? "/configuracoes/empresa" : "/"}
@@ -117,13 +118,14 @@ export default function Layout() {
                 key={i.para}
                 to={i.para}
                 end={i.para === "/"}
+                viewTransition
                 className={({ isActive }) =>
                   `item-menu relative z-10 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${(i.ativoSe ? i.ativoSe(pathname) : isActive) ? "ativo font-medium text-marca" : "text-stone-600 hover:text-stone-900"}`
                 }
               >
                 <Icone nome={i.icone} />
                 <span className="flex-1">{i.nome}</span>
-                {!!i.contador && <span className="rounded-full bg-marca px-2 text-xs text-white">{i.contador}</span>}
+                {!!i.contador && <Contador valor={i.contador} className="bg-marca text-white" />}
               </NavLink>
             ))}
         </nav>
@@ -161,7 +163,7 @@ export default function Layout() {
           </div>
         </div>
       </aside>
-      <Elastico className="min-w-0 flex-1 overflow-auto">
+      <Elastico className="conteudo-tela min-w-0 flex-1 overflow-auto">
         <Outlet />
       </Elastico>
       <AvisoSessao minutos={usuario.sessaoMinutos ?? empresa?.inatividadeMinutos ?? 30} />

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Avatar from "../componentes/Avatar";
 import Confirmado from "../componentes/Confirmado";
+import Contador from "../componentes/Contador";
 import CopilotoIA from "../componentes/CopilotoIA";
 import { AbasDeslizantes } from "../componentes/Deslizante";
 import Elastico from "../componentes/Elastico";
@@ -11,6 +12,7 @@ import IconeTroca from "../componentes/IconeTroca";
 import MemoriaContatoIA from "../componentes/MemoriaContatoIA";
 import ModeloWhatsApp from "../componentes/ModeloWhatsApp";
 import Modal from "../componentes/Modal";
+import SegurarParaConfirmar from "../componentes/SegurarParaConfirmar";
 import { api } from "../lib/api";
 import { esperaDesde, hora, quando, telefone } from "../lib/formatar";
 import { usePode } from "../lib/permissoes";
@@ -92,7 +94,7 @@ export default function AtendimentoPage() {
                   rotulo: (
                     <>
                       {c.nome}
-                      {c.id === "fila" && naFila > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-800">{naFila}</span>}
+                      {c.id === "fila" && naFila > 0 && <Contador valor={naFila} className="bg-amber-100 !px-1.5 !text-[10px] text-amber-800" />}
                     </>
                   ),
                 }))}
@@ -232,9 +234,9 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
                     Devolver ao bot
                   </button>
                 )}
-                <button className="block w-full px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50" onClick={() => acao.mutate("encerrar")}>
-                  Encerrar conversa
-                </button>
+                <SegurarParaConfirmar className="block w-full px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50" aoConfirmar={() => acao.mutate("encerrar")}>
+                  Segure para encerrar
+                </SegurarParaConfirmar>
               </div>
             </details>
           )}

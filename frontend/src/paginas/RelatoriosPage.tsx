@@ -3,6 +3,7 @@ import Esqueleto from "../componentes/Esqueleto";
 import { useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
+import { useNumeroAnimado } from "../lib/movimento";
 import { usePode } from "../lib/permissoes";
 import { useEmpresa } from "../lib/sessao";
 
@@ -50,10 +51,10 @@ export default function RelatoriosPage() {
       {dados && (
         <>
           <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metrica nome="Conversas recebidas" valor={NUMERO.format(dados.conversasEntraram)} />
-            <Metrica nome="Conversas encerradas" valor={NUMERO.format(dados.conversasEncerradas)} />
-            <Metrica nome="Encerradas com IA" valor={NUMERO.format(dados.resolvidasIa)} />
-            <Metrica nome="Primeira resposta humana" valor={dados.primeiraRespostaSegundos === null ? "—" : `${NUMERO.format(dados.primeiraRespostaSegundos / 60)} min`} />
+            <Metrica nome="Conversas recebidas" numero={dados.conversasEntraram} />
+            <Metrica nome="Conversas encerradas" numero={dados.conversasEncerradas} />
+            <Metrica nome="Encerradas com IA" numero={dados.resolvidasIa} />
+            <Metrica nome="Primeira resposta humana" numero={dados.primeiraRespostaSegundos === null ? null : dados.primeiraRespostaSegundos / 60} unidade=" min" />
           </dl>
           <section className="space-y-3">
             <h2 className="font-semibold">Consumo de IA</h2>
@@ -71,8 +72,11 @@ export default function RelatoriosPage() {
   );
 }
 
-function Metrica({ nome, valor }: { nome: string; valor: string }) {
-  return <div className="space-y-1 rounded-xl border border-stone-200 bg-white p-4"><dt className="text-sm text-stone-600">{nome}</dt><dd className="text-xl font-semibold">{valor}</dd></div>;
+/** Número que corre até o valor (contador com mola). */
+function Metrica({ nome, numero, unidade = "" }: { nome: string; numero: number | null; unidade?: string }) {
+  const animado = useNumeroAnimado(numero ?? 0);
+  const texto = numero === null ? "—" : `${Number.isInteger(numero) ? NUMERO.format(Math.round(animado)) : NUMERO.format(Math.round(animado * 10) / 10)}${unidade}`;
+  return <div className="revelar space-y-1 rounded-xl border border-stone-200 bg-white p-4"><dt className="text-sm text-stone-600">{nome}</dt><dd className="text-xl font-semibold tabular-nums">{texto}</dd></div>;
 }
 
 function LinhaConsumo(dados: { tipo: "ia"; item: IA } | { tipo: "whatsapp"; item: WhatsApp }) {
@@ -89,7 +93,7 @@ function LinhaConsumo(dados: { tipo: "ia"; item: IA } | { tipo: "whatsapp"; item
       : { categoria: dados.item.categoria, valor: campos.get("valor") });
   }
   return (
-    <article className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
+    <article className="revelar space-y-2 rounded-xl border border-stone-200 bg-white p-4">
       <h3 className="font-medium">{dados.tipo === "ia" ? `${dados.item.provedor} · ${dados.item.modelo}` : dados.item.categoria}</h3>
       <p className="text-sm text-stone-600">
         {dados.tipo === "ia"
