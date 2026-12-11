@@ -24,6 +24,9 @@ services:
       CONECTA_TOKEN: ${CONECTA_TOKEN:-}
       REDIS_URL: redis://redis:6379
       TAREFAS_NA_API: "false"
+      IA_CHAVE_CRIPTOGRAFIA: ${IA_CHAVE_CRIPTOGRAFIA:-}
+      IA_OPENAI_URL: ${IA_OPENAI_URL:-https://api.openai.com/v1}
+      IA_OLLAMA_URL: ${IA_OLLAMA_URL:-}
     networks: [default, avisos]
     depends_on:
       banco:

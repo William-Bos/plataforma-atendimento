@@ -13,6 +13,9 @@ class Configuracao(BaseSettings):
     conecta_token: str = ""
     redis_url: str = ""
     tarefas_na_api: bool = True
+    ia_chave_criptografia: str = ""
+    ia_openai_url: str = "https://api.openai.com/v1"
+    ia_ollama_url: str = ""
 
 
 @lru_cache

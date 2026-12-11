@@ -1,7 +1,19 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -110,6 +122,22 @@ class FilaMembro(Base):
 
     fila_id: Mapped[int] = mapped_column(ForeignKey("fila.id", ondelete="CASCADE"), primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"), primary_key=True)
+
+
+class AssistenteIA(Base):
+    __tablename__ = "assistente_ia"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(100))
+    provedor: Mapped[str] = mapped_column(String(25))
+    modelo: Mapped[str] = mapped_column(String(150))
+    prompt: Mapped[str] = mapped_column(Text)
+    tom: Mapped[str] = mapped_column(String(160))
+    chave_cifrada: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+    @property
+    def tem_chave(self) -> bool:
+        return self.chave_cifrada is not None
 
 
 class Canal(Base):

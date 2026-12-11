@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.config import configuracao
 from app.db import FabricaSessao
 from app.dependencias import usuario_pelo_token
-from app.rotas import acesso, cadastros, conecta, conversas, equipe, fluxos, simulador
+from app.rotas import acesso, cadastros, conecta, conversas, equipe, fluxos, ia, simulador
 from app.servicos.atendimento import ErroAtendimento
 from app.tempo_real import central, ouvir_avisos
 from app.trabalhador import executar_tarefas
@@ -34,7 +34,7 @@ app = FastAPI(title="Plataforma de atendimento", version="0.1.0", lifespan=ciclo
 app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
-for modulo in (acesso, equipe, conversas, cadastros, fluxos, simulador, conecta):
+for modulo in (acesso, equipe, conversas, cadastros, fluxos, simulador, conecta, ia):
     app.include_router(modulo.rotas)
 
 

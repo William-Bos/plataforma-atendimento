@@ -7,7 +7,7 @@ export default function Modal({ titulo, aoFechar, children }: { titulo: string; 
       <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{titulo}</h2>
-          <button onClick={aoFechar} className="rounded p-1 text-stone-400 hover:bg-stone-100" aria-label="Fechar">
+          <button type="button" onClick={aoFechar} className="rounded p-1 text-stone-400 hover:bg-stone-100" aria-label="Fechar">
             <Icone nome="fechar" />
           </button>
         </div>

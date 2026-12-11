@@ -16,12 +16,18 @@ fi
 
 if [ ! -f .env ]; then
   echo "Gerando o arquivo .env..."
+  umask 077
   cat > .env <<CONF
 DOMINIO=$DOMINIO
 SENHA_BANCO=$(openssl rand -hex 24)
 PORTA_PAINEL=127.0.0.1:8080
 CONF
 fi
+
+if ! grep -q '^IA_CHAVE_CRIPTOGRAFIA=.' .env; then
+  printf '\nIA_CHAVE_CRIPTOGRAFIA=%s\n' "$(openssl rand -hex 32)" >> .env
+fi
+chmod 600 .env
 
 PERFIS=(--profile producao)
 if [ "${CONECTA:-0}" = "1" ]; then

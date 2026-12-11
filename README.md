@@ -45,6 +45,14 @@ Envie uma mensagem de texto de um número autorizado, veja a conversa no painel 
 
 Em **Configurações → WhatsApp**, o gestor pode ativar a presença “digitando…” e mudar o intervalo entre envios. Se a conexão cair, o atendimento mostra um aviso. Respostas na fila exibem **Aguardando envio** até o serviço despachar a mensagem.
 
+### Configurar assistentes de IA
+
+Em **Configurações → Assistentes de IA**, o gestor escolhe o provedor e o modelo, escreve as instruções, define o tom de voz e salva a chave do provedor. Depois pode enviar uma pergunta de teste pelo próprio painel. O teste usa a configuração salva e consome a cota da empresa se o provedor cobrar.
+
+O instalador gera `IA_CHAVE_CRIPTOGRAFIA` no `.env`. Em desenvolvimento, gere esse valor com `openssl rand -hex 32` e reinicie a API. A chave fica fora do banco e deve ser guardada junto das informações necessárias para restaurar a instalação. O painel mostra se uma credencial está cadastrada.
+
+Por padrão, **OpenAI compatível** usa `https://api.openai.com/v1`. Para outro servidor compatível, o responsável pela instalação define `IA_OPENAI_URL` com a URL HTTPS base. Para **Ollama**, define `IA_OLLAMA_URL` com a URL OpenAI compatível, incluindo `/v1`, acessível pela API.
+
 ## Telas
 
 | | |
