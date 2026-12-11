@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.dependencias import Banco, Gestor
 from app.esquemas import Modelo
-from app.modelos import AssistenteIA
+from app.modelos import AssistenteIA, EventoConversa
 from app.servicos import assistentes, ia
 
 rotas = APIRouter(prefix="/api/assistentes-ia", tags=["assistentes de IA"])
@@ -19,6 +19,7 @@ class AssistenteEntrada(Modelo):
     prompt: str = Field(min_length=1, max_length=12000)
     tom: str = Field(min_length=1, max_length=160)
     chave: SecretStr | None = Field(default=None, max_length=2048)
+    reserva_id: int | None = None
 
     @field_validator("nome", "modelo", "prompt", "tom", mode="before")
     @classmethod
@@ -34,6 +35,7 @@ class AssistenteSaida(Modelo):
     prompt: str
     tom: str
     tem_chave: bool
+    reserva_id: int | None
 
 
 class PerguntaIA(Modelo):
@@ -47,6 +49,8 @@ class RespostaIA(Modelo):
     tokens_saida: int | None
     orientacoes: list[str]
     fontes: list[str]
+    modelo: str | None = None
+    duracao_ms: int | None = None
 
 
 class Orientacao(Modelo):
@@ -81,6 +85,10 @@ def _assistente(banco: Banco, id_assistente: int) -> AssistenteIA:
 
 
 def _salvar(banco: Banco, assistente: AssistenteIA, dados: AssistenteEntrada) -> AssistenteSaida:
+    if dados.reserva_id is not None and (
+        dados.reserva_id == assistente.id or banco.get(AssistenteIA, dados.reserva_id) is None
+    ):
+        raise HTTPException(422, "Escolha outro assistente existente como reserva")
     mudou_provedor = assistente.provedor != dados.provedor
     chave = dados.chave.get_secret_value().strip() if dados.chave else None
     if chave:
@@ -90,7 +98,8 @@ def _salvar(banco: Banco, assistente: AssistenteIA, dados: AssistenteEntrada) ->
             raise HTTPException(erro.status, str(erro)) from erro
     elif mudou_provedor or "chave" in dados.model_fields_set:
         assistente.chave_cifrada = None
-    for campo, valor in dados.model_dump(exclude={"chave"}).items():
+    excluir = {"chave"} if "reserva_id" in dados.model_fields_set else {"chave", "reserva_id"}
+    for campo, valor in dados.model_dump(exclude=excluir).items():
         setattr(assistente, campo, valor)
     banco.add(assistente)
     banco.commit()
@@ -101,6 +110,22 @@ def _salvar(banco: Banco, assistente: AssistenteIA, dados: AssistenteEntrada) ->
 def listar(banco: Banco, _: Gestor) -> list[AssistenteSaida]:
     consulta = select(AssistenteIA).order_by(AssistenteIA.nome, AssistenteIA.id)
     return [AssistenteSaida.model_validate(assistente) for assistente in banco.scalars(consulta)]
+
+
+@rotas.get("/desempenho")
+def desempenho(banco: Banco, _: Gestor) -> list[dict]:
+    consulta = (
+        select(EventoConversa.detalhe).where(EventoConversa.tipo.in_(["ia_respondeu", "ia_copiloto", "ia_falhou"]))
+        .order_by(EventoConversa.id.desc()).limit(30)
+    )
+    campos = {
+        "modelo": "modelo", "provedor": "provedor", "reserva": "reserva", "duracao_ms": "duracaoMs",
+        "tokens_entrada": "tokensEntrada", "tokens_saida": "tokensSaida", "falha": "falha",
+    }
+    return [
+        {externo: (detalhe or {}).get(campo) for campo, externo in campos.items()}
+        for detalhe in banco.scalars(consulta)
+    ]
 
 
 @rotas.post("", status_code=201)

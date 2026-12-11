@@ -42,7 +42,9 @@ def test_assistente_cifra_chave_e_testa_apenas_como_gestor(cliente, gestor, monk
     assert cliente.get(ROTA, headers=ana["h"]).status_code == 403
     assert cliente.post(rota + "/testar", headers=ana["h"], json={"pergunta": "Oi"}).status_code == 403
     resposta = cliente.post(rota + "/testar", headers=gestor, json={"pergunta": "Oi"})
-    assert resposta.json() == {
+    resultado = resposta.json()
+    assert resultado.pop("duracaoMs") >= 0 and resultado.pop("modelo") == "modelo-teste"
+    assert resultado == {
         "texto": "Olá, como posso ajudar?", "tokensEntrada": 10, "tokensSaida": 6, "orientacoes": [], "fontes": [],
     }
     assert chamada == {

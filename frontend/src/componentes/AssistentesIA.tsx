@@ -18,6 +18,7 @@ type Assistente = {
   prompt: string;
   tom: string;
   temChave: boolean;
+  reservaId: number | null;
 };
 type DadosAssistente = Omit<Assistente, "id" | "temChave"> & { chave?: string | null };
 type Resposta = { texto: string; tokensEntrada: number | null; tokensSaida: number | null; orientacoes: string[]; fontes: string[] };
@@ -52,16 +53,19 @@ export default function AssistentesIA() {
               {assistentes.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
             </select>
           </label>
-          <Editor key={assistente?.id ?? "novo"} assistente={assistente} aoSalvar={atualizar} />
+          <Editor key={assistente?.id ?? "novo"} assistente={assistente} assistentes={assistentes} aoSalvar={atualizar} />
           {assistente && <OrientacoesAssistente key={assistente.id} id={assistente.id} />}
           {assistente && <TesteAssistente key={assistente.id} assistente={assistente} />}
         </>
       )}
+      <DesempenhoIA />
     </section>
   );
 }
 
-function Editor({ assistente, aoSalvar }: { assistente?: Assistente; aoSalvar: (id: number | null) => Promise<void> }) {
+function Editor({ assistente, assistentes, aoSalvar }: {
+  assistente?: Assistente; assistentes: Assistente[]; aoSalvar: (id: number | null) => Promise<void>;
+}) {
   const [provedor, setProvedor] = useState(assistente?.provedor ?? "groq");
   const [confirmar, setConfirmar] = useState(false);
   const caminho = assistente ? `${ROTA}/${assistente.id}` : ROTA;
@@ -86,6 +90,7 @@ function Editor({ assistente, aoSalvar }: { assistente?: Assistente; aoSalvar: (
       modelo: String(campos.get("modelo")),
       tom: String(campos.get("tom")),
       prompt: String(campos.get("prompt")),
+      reservaId: Number(campos.get("reserva")) || null,
       ...(chave ? { chave } : campos.has("removerChave") ? { chave: null } : {}),
     }, {
       onSuccess: () => {
@@ -110,6 +115,13 @@ function Editor({ assistente, aoSalvar }: { assistente?: Assistente; aoSalvar: (
         <label><span className="rotulo">Modelo</span><input className="campo" name="modelo" required maxLength={150} defaultValue={assistente?.modelo} /></label>
         <label><span className="rotulo">Tom de voz</span><input className="campo" name="tom" required maxLength={160} defaultValue={assistente?.tom} /></label>
       </div>
+      <label className="block">
+        <span className="rotulo">Assistente de reserva</span>
+        <select name="reserva" className="campo" defaultValue={assistente?.reservaId ?? ""}>
+          <option value="">Sem reserva</option>
+          {assistentes.filter((item) => item.id !== assistente?.id).map((item) => <option value={item.id} key={item.id}>{item.nome}</option>)}
+        </select>
+      </label>
       <label className="block">
         <span className="rotulo">Instruções do assistente</span>
         <textarea className="campo" name="prompt" required rows={4} maxLength={12000} defaultValue={assistente?.prompt} />
@@ -136,6 +148,44 @@ function Editor({ assistente, aoSalvar }: { assistente?: Assistente; aoSalvar: (
         </Modal>
       )}
     </form>
+  );
+}
+
+type Medicao = {
+  modelo: string | null; provedor: string | null; reserva: boolean | null; duracaoMs: number | null;
+  tokensEntrada: number | null; tokensSaida: number | null; falha: boolean | null;
+};
+
+function DesempenhoIA() {
+  const [aberto, setAberto] = useState(false);
+  const { data, error } = useQuery({
+    queryKey: ["desempenho-ia"],
+    queryFn: () => api<Medicao[]>(ROTA + "/desempenho"),
+    enabled: aberto,
+  });
+  return (
+    <details className="border-t border-stone-200 pt-3" onToggle={(evento) => setAberto(evento.currentTarget.open)}>
+      <summary className="cursor-pointer text-sm font-medium">Desempenho recente</summary>
+      {error && <p className="mt-2 text-sm text-red-600" role="alert">{error.message}</p>}
+      {data?.length === 0 && <p className="mt-2 text-sm text-stone-500">Nenhuma execução registrada.</p>}
+      {data && data.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="mt-2 w-full text-left text-sm">
+            <thead><tr><th>Modelo</th><th>Tempo</th><th>Tokens</th><th>Resultado</th></tr></thead>
+            <tbody>
+              {data.map((item, indice) => (
+                <tr className="border-t border-stone-200" key={indice}>
+                  <td className="py-2">{item.modelo || "Memória aprovada"}</td>
+                  <td>{item.duracaoMs === null ? "—" : `${(item.duracaoMs / 1000).toFixed(1)} s`}</td>
+                  <td>{item.tokensEntrada === null || item.tokensSaida === null ? "—" : item.tokensEntrada + item.tokensSaida}</td>
+                  <td>{item.falha ? "Falha" : item.reserva ? "Reserva usada" : "Concluído"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
   );
 }
 

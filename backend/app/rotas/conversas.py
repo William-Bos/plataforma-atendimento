@@ -21,6 +21,7 @@ from app.modelos import (
     Usuario,
 )
 from app.relogio import agora
+from app.servicos import copiloto, ia
 from app.servicos.atendimento import Atendimento
 from app.servicos.memoria_ia import chave_pergunta
 
@@ -34,6 +35,11 @@ class MemoriaContato(Modelo):
 class AvaliacaoIA(Modelo):
     parecer: Literal["util", "nao_util", "equipe"]
     assistente_id: int | None = None
+
+
+class PedidoCopiloto(Modelo):
+    acao: copiloto.AcaoCopiloto
+    assistente_id: int
 
 
 def _visibilidade(usuario: Usuario):
@@ -114,6 +120,36 @@ def mensagens(conversa_id: int, banco: Banco, usuario: Logado) -> list[MensagemS
 def memoria(conversa_id: int, banco: Banco, usuario: Logado) -> MemoriaContato:
     conversa = _conversa(banco, conversa_id, usuario, precisa_assumir=True)
     return MemoriaContato(texto=conversa.contato.memoria_ia)
+
+
+@rotas.get("/{conversa_id}/copiloto/assistentes")
+def assistentes_copiloto(conversa_id: int, banco: Banco, usuario: Logado) -> list[dict]:
+    _conversa(banco, conversa_id, usuario, precisa_assumir=True)
+    consulta = select(AssistenteIA.id, AssistenteIA.nome).order_by(AssistenteIA.nome)
+    return [{"id": codigo, "nome": nome} for codigo, nome in banco.execute(consulta)]
+
+
+@rotas.post("/{conversa_id}/copiloto")
+def usar_copiloto(conversa_id: int, dados: PedidoCopiloto, banco: Banco, usuario: Logado) -> dict:
+    conversa = _conversa(banco, conversa_id, usuario, precisa_assumir=True)
+    assistente = banco.get(AssistenteIA, dados.assistente_id)
+    if assistente is None:
+        raise HTTPException(404, "Assistente não encontrado")
+    try:
+        resultado = copiloto.executar(banco, conversa, assistente, dados.acao)
+    except ia.ErroIA as erro:
+        banco.add(EventoConversa(
+            conversa_id=conversa.id, usuario_id=usuario.id, tipo="ia_falhou", criado_em=agora(),
+            detalhe={"modelo": assistente.modelo, "provedor": assistente.provedor, "falha": True, "acao": dados.acao},
+        ))
+        banco.commit()
+        raise HTTPException(erro.status, str(erro)) from erro
+    banco.add(EventoConversa(
+        conversa_id=conversa.id, usuario_id=usuario.id, tipo="ia_copiloto", criado_em=agora(),
+        detalhe={**resultado.metricas(), "acao": dados.acao},
+    ))
+    banco.commit()
+    return {"texto": resultado.resposta.texto, "modelo": resultado.modelo, "duracaoMs": resultado.duracao_ms}
 
 
 @rotas.put("/{conversa_id}/memoria-ia")

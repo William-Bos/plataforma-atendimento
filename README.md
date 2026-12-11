@@ -63,6 +63,8 @@ Cada assistente pode ter orientações acionadas por palavras-chave. Salve o ras
 
 No atendimento, avalie uma resposta da IA ou sugira uma resposta da equipe. A gestão revisa em **Configurações → Aprendizado da IA**, junto das perguntas que ficaram sem fonte. Uma resposta aprovada pode ser reutilizada pelo mesmo assistente quando a pergunta se repetir. Use **Memória do contato** para registrar informações que só servem para os atendimentos daquele contato.
 
+Abra **Copiloto de IA** na conversa para gerar um resumo ou inserir um rascunho editável no campo de resposta. O envio precisa ser feito pelo atendente. Em **Assistentes de IA**, a gestão pode escolher um assistente de reserva para falhas temporárias do provedor e acompanhar o desempenho recente.
+
 O Compose instala a extensão pgvector na imagem do banco. Para rodar fora do Compose, instale a extensão para a versão do PostgreSQL usada pelo ambiente antes de aplicar as migrações.
 
 ### Emitir e ativar licenças

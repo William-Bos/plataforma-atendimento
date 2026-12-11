@@ -70,7 +70,7 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 - Fase 2 (feito no código): base de conhecimento FAQ/TXT/Markdown/páginas HTTPS, busca textual em português e indexação semântica opcional com pgvector. Configuração no README.
 - Fase 2 (feito no código): orientações dos assistentes com gatilho, rascunho, publicação e teste de texto com fontes.
 - Fase 2 (feito no código): perguntas pendentes, revisão de respostas da IA e da equipe, respostas reaproveitadas após aprovação e memória do contato.
-- Fase 2 (falta): copiloto, roteamento de modelo e desempenho.
+- Fase 2 (feito no código): copiloto com resumo e rascunho editável, assistente de reserva e métricas recentes de tempo, tokens e falhas.
 - Fase 3 (feito no código): bloco "Responder com IA" com caminhos para resposta, falta de fonte e falha.
 - Fase 3 (falta): edição Oficial (webhook Cloud API, envio, templates, configuração do número; túnel Cloudflare para testar local)
 - Fase 4: campanhas/importação, bloco de agenda, webhooks de saída/API/n8n, relatórios, botão de atualizar, modo multiempresa

@@ -3,6 +3,7 @@
 import json
 import secrets
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Literal
 
 import httpx
@@ -72,6 +73,7 @@ def _endereco(provedor: str) -> httpx.URL:
 
 
 def solicitar_provedor(url: httpx.URL, cabecalhos: dict, dados: dict) -> dict:
+    prazo = perf_counter() + 20
     try:
         with (
             httpx.Client(timeout=httpx.Timeout(20, connect=4), trust_env=False, follow_redirects=False) as cliente,
@@ -84,6 +86,8 @@ def solicitar_provedor(url: httpx.URL, cabecalhos: dict, dados: dict) -> dict:
             resposta.raise_for_status()
             corpo = bytearray()
             for bloco in resposta.iter_bytes():
+                if perf_counter() >= prazo:
+                    raise ErroIA("O provedor demorou para responder. Tente novamente.", 504)
                 corpo.extend(bloco)
                 if len(corpo) > 262144:
                     raise ErroIA("A resposta do provedor excedeu o limite aceito.")
@@ -100,6 +104,8 @@ def responder(
 ) -> RespostaIA:
     url = _endereco(assistente.provedor)
     chave = _decifrar_chave(assistente)
+    if chave and url.scheme != "https":
+        raise ErroIA("Use HTTPS para conectar este provedor com uma chave.", 409)
     if not chave and assistente.provedor != "ollama":
         raise ErroIA("Salve uma chave para este provedor antes de testar.", 409)
     limite = "max_tokens" if assistente.provedor == "ollama" else "max_completion_tokens"

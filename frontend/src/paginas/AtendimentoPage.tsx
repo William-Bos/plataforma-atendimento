@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Avatar from "../componentes/Avatar";
+import CopilotoIA from "../componentes/CopilotoIA";
 import Icone from "../componentes/Icone";
 import MemoriaContatoIA from "../componentes/MemoriaContatoIA";
 import Modal from "../componentes/Modal";
@@ -113,6 +114,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
   const cliente = useQueryClient();
   const [erro, setErro] = useState<string | null>(null);
   const [transferindo, setTransferindo] = useState(false);
+  const [rascunhoIA, setRascunhoIA] = useState<{ texto: string } | null>(null);
   const { data: conversa, error: erroConversa } = useQuery({
     queryKey: ["conversa", conversaId],
     queryFn: () => api<Conversa>(`/conversas/${conversaId}`),
@@ -183,6 +185,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
           )}
         </header>
         {erro && <p className="bg-red-50 px-5 py-2 text-sm text-red-700">{erro}</p>}
+        {podeMexer && <CopilotoIA conversaId={conversaId} podeRascunhar={minha} usarRascunho={(texto) => setRascunhoIA({ texto })} />}
         {podeMexer && (
           <details className="border-b border-stone-200 bg-white px-5 py-2 text-sm">
             <summary className="cursor-pointer font-medium">Memória do contato</summary>
@@ -195,7 +198,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
           ))}
           <div ref={fim} />
         </div>
-        {aberta && podeMexer && <Compositor conversaId={conversaId} podeResponder={minha} />}
+        {aberta && podeMexer && <Compositor conversaId={conversaId} podeResponder={minha} rascunhoIA={rascunhoIA} />}
       </section>
       <PainelContato contato={conversa.contato} />
       {transferindo && <ModalTransferir conversa={conversa} aoFechar={() => setTransferindo(false)} />}
@@ -263,10 +266,15 @@ function AvaliacaoResposta({ conversaId, mensagem }: { conversaId: number; mensa
   );
 }
 
-function Compositor({ conversaId, podeResponder }: { conversaId: number; podeResponder: boolean }) {
+function Compositor({ conversaId, podeResponder, rascunhoIA }: {
+  conversaId: number; podeResponder: boolean; rascunhoIA: { texto: string } | null;
+}) {
   const cliente = useQueryClient();
-  const [texto, setTexto] = useState("");
+  const [textoResposta, setTextoResposta] = useState("");
+  const [textoNota, setTextoNota] = useState("");
   const [modoNota, setModoNota] = useState(!podeResponder);
+  const texto = modoNota ? textoNota : textoResposta;
+  const setTexto = modoNota ? setTextoNota : setTextoResposta;
   const { data: respostas = [] } = useQuery({
     queryKey: ["respostas-rapidas"],
     queryFn: () => api<RespostaRapida[]>("/respostas-rapidas"),
@@ -274,11 +282,18 @@ function Compositor({ conversaId, podeResponder }: { conversaId: number; podeRes
   useEffect(() => {
     setModoNota(!podeResponder);
   }, [podeResponder]);
+  useEffect(() => {
+    if (!rascunhoIA) return;
+    setTextoResposta((atual) => [atual, rascunhoIA.texto].filter(Boolean).join("\n\n"));
+    setModoNota(false);
+  }, [rascunhoIA]);
 
   const enviar = useMutation({
-    mutationFn: () => api(`/conversas/${conversaId}/${modoNota ? "notas" : "responder"}`, { corpo: { texto } }),
-    onSuccess: () => {
-      setTexto("");
+    mutationFn: ({ texto, nota }: { texto: string; nota: boolean }) =>
+      api(`/conversas/${conversaId}/${nota ? "notas" : "responder"}`, { corpo: { texto } }),
+    onSuccess: (_, dados) => {
+      if (dados.nota) setTextoNota("");
+      else setTextoResposta("");
       cliente.invalidateQueries({ queryKey: ["mensagens", conversaId] });
     },
   });
@@ -286,7 +301,7 @@ function Compositor({ conversaId, podeResponder }: { conversaId: number; podeRes
 
   function submeter(e: FormEvent) {
     e.preventDefault();
-    if (texto.trim()) enviar.mutate();
+    if (texto.trim()) enviar.mutate({ texto, nota: modoNota });
   }
 
   return (
@@ -321,7 +336,7 @@ function Compositor({ conversaId, podeResponder }: { conversaId: number; podeRes
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              if (texto.trim()) enviar.mutate();
+              if (texto.trim() && !enviar.isPending) enviar.mutate({ texto, nota: modoNota });
             }
           }}
         />

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.modelos import AssistenteIA
 from app.servicos import conhecimento, ia, memoria_ia
+from app.servicos.roteamento_ia import gerar
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,10 @@ class RespostaContextual:
     tokens_saida: int | None
     orientacoes: list[str]
     fontes: list[str]
+    modelo: str | None = None
+    duracao_ms: int | None = None
+    provedor: str | None = None
+    reserva: bool = False
 
 
 class SemFontesIA(ia.ErroIA):
@@ -39,11 +44,12 @@ def responder(
     fontes = conhecimento.buscar(banco, pergunta[:400])
     if exigir_fontes and not fontes:
         raise SemFontesIA("A base de conhecimento não tem fontes para esta pergunta.", 409)
-    resposta = ia.responder(
-        assistente, pergunta, orientacoes=orientacoes, memoria_individual=memoria_individual,
+    resultado = gerar(
+        banco, assistente, pergunta, orientacoes=orientacoes, memoria_individual=memoria_individual,
         fontes=[{"titulo": fonte.titulo, "texto": trecho.texto} for fonte, trecho in fontes],
     )
     return RespostaContextual(
-        resposta.texto, resposta.tokens_entrada, resposta.tokens_saida, orientacoes,
-        [fonte.titulo for fonte, _ in fontes],
+        resultado.resposta.texto, resultado.resposta.tokens_entrada, resultado.resposta.tokens_saida, orientacoes,
+        [fonte.titulo for fonte, _ in fontes], resultado.modelo, resultado.duracao_ms, resultado.provedor,
+        resultado.reserva,
     )

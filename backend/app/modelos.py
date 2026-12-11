@@ -160,6 +160,7 @@ class AssistenteIA(Base):
     chave_cifrada: Mapped[bytes | None] = mapped_column(LargeBinary)
     orientacoes_rascunho: Mapped[list[dict]] = mapped_column(JSON, default=list)
     orientacoes_publicadas: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    reserva_id: Mapped[int | None] = mapped_column(ForeignKey("assistente_ia.id", ondelete="SET NULL"))
 
     @property
     def tem_chave(self) -> bool:

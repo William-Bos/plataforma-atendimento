@@ -443,11 +443,15 @@ class Motor:
                 memoria_ia.registrar_pendencia(self.s, assistente.id, pergunta)
             return "sem_contexto"
         except ia.ErroIA:
+            self._evento(conversa, "ia_falhou", assistente_id=assistente.id, modelo=assistente.modelo,
+                         provedor=assistente.provedor, falha=True)
             return "erro"
         mensagem = self.a._enviar(conversa, resposta.texto, "ia")
         self._evento(
             conversa, "ia_respondeu", assistente_id=assistente.id, mensagem_id=mensagem.id,
             tokens_entrada=resposta.tokens_entrada, tokens_saida=resposta.tokens_saida,
+            modelo=resposta.modelo, provedor=resposta.provedor, duracao_ms=resposta.duracao_ms,
+            reserva=resposta.reserva,
         )
         return "ok"
 
