@@ -6,7 +6,9 @@ import BaseConhecimento from "../componentes/BaseConhecimento";
 import Integracoes from "../componentes/Integracoes";
 import LicencaInstalacao from "../componentes/LicencaInstalacao";
 import WhatsAppOficial from "../componentes/WhatsAppOficial";
+import Confirmado from "../componentes/Confirmado";
 import { api } from "../lib/api";
+import { usePode } from "../lib/permissoes";
 import type { Empresa, RespostaRapida } from "../lib/tipos";
 
 const DIAS: [string, string][] = [
@@ -15,6 +17,7 @@ const DIAS: [string, string][] = [
 
 export default function ConfiguracoesPage() {
   const cliente = useQueryClient();
+  const pode = usePode();
   const { data: empresa } = useQuery({ queryKey: ["empresa"], queryFn: () => api<Empresa>("/empresa") });
   const [dados, setDados] = useState<Empresa | null>(null);
   useEffect(() => {
@@ -38,6 +41,7 @@ export default function ConfiguracoesPage() {
         <h1 className="text-2xl font-semibold">Configurações</h1>
         <p className="text-sm text-stone-500">Marca, horário de atendimento e mensagens automáticas.</p>
       </div>
+      {pode("configuracoes") && (
       <form onSubmit={enviar} className="space-y-6 rounded-xl border border-stone-200 bg-white p-6">
         <h2 className="font-semibold">Marca</h2>
         <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
@@ -82,6 +86,13 @@ export default function ConfiguracoesPage() {
           })}
         </div>
 
+        <h2 className="pt-2 font-semibold">Segurança das sessões</h2>
+        <label className="block max-w-xs">
+          <span className="rotulo">Sair sozinho após (minutos sem usar)</span>
+          <input className="campo" type="number" min={5} max={480} value={dados.inatividadeMinutos} onChange={(e) => setDados({ ...dados, inatividadeMinutos: Number(e.target.value) })} />
+          <span className="mt-1 block text-xs text-stone-500">Vale para todos. Na tela de cada pessoa dá para definir um tempo diferente.</span>
+        </label>
+
         <h2 className="pt-2 font-semibold">Mensagens automáticas</h2>
         <label className="block">
           <span className="rotulo">Boas-vindas ({"{nome}"} vira o primeiro nome do cliente)</span>
@@ -95,19 +106,24 @@ export default function ConfiguracoesPage() {
           <button className="botao" disabled={salvar.isPending}>
             Salvar configurações
           </button>
-          {salvar.isSuccess && <span className="text-sm text-emerald-700">Salvo.</span>}
+          {salvar.isSuccess && <Confirmado />}
           {salvar.error && <span className="text-sm text-red-600">{salvar.error.message}</span>}
         </div>
       </form>
-      <ModoTeste />
-      <LicencaInstalacao />
-      <WhatsApp />
-      <WhatsAppOficial />
-      <AssistentesIA />
-      <BaseConhecimento />
-      <AprendizadoIA />
-      <Integracoes />
-      <RespostasRapidas />
+      )}
+      {pode("configuracoes") && <ModoTeste />}
+      {pode("canais") && (
+        <>
+          <LicencaInstalacao />
+          <WhatsApp />
+          <WhatsAppOficial />
+        </>
+      )}
+      {pode("ia") && <AssistentesIA />}
+      {pode("conhecimento") && <BaseConhecimento />}
+      {pode("ia") && <AprendizadoIA />}
+      {pode("canais") && <Integracoes />}
+      {pode("configuracoes") && <RespostasRapidas />}
     </div>
   );
 }
@@ -290,7 +306,7 @@ function ModoTeste() {
         <button className="botao" onClick={() => salvar.mutate()} disabled={salvar.isPending}>
           Salvar modo teste
         </button>
-        {salvar.isSuccess && <span className="text-sm text-emerald-700">Salvo.</span>}
+        {salvar.isSuccess && <Confirmado />}
         {salvar.error && <span className="text-sm text-red-600">{salvar.error.message}</span>}
       </div>
     </section>

@@ -4,12 +4,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 from sqlalchemy import select
 
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.modelos import AprendizadoIA
 from app.servicos.memoria_ia import chave_pergunta
 
 rotas = APIRouter(prefix="/api/aprendizado-ia", tags=["aprendizado de IA"])
+Acesso = exige("ia")
 Estado = Literal["pendente", "aprovada", "rejeitada"]
 
 
@@ -30,13 +31,13 @@ class Revisao(Modelo):
 
 
 @rotas.get("")
-def listar(banco: Banco, _: Gestor, estado: Estado = "pendente") -> list[AprendizadoSaida]:
+def listar(banco: Banco, _: Acesso, estado: Estado = "pendente") -> list[AprendizadoSaida]:
     consulta = select(AprendizadoIA).where(AprendizadoIA.estado == estado).order_by(AprendizadoIA.id.desc()).limit(100)
     return [AprendizadoSaida.model_validate(item) for item in banco.scalars(consulta)]
 
 
 @rotas.put("/{codigo}")
-def revisar(codigo: int, dados: Revisao, banco: Banco, _: Gestor) -> AprendizadoSaida:
+def revisar(codigo: int, dados: Revisao, banco: Banco, _: Acesso) -> AprendizadoSaida:
     item = banco.get(AprendizadoIA, codigo, with_for_update=True)
     if item is None:
         raise HTTPException(404, "Registro de aprendizado não encontrado")

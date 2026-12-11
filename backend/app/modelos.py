@@ -4,6 +4,7 @@ from enum import StrEnum
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -18,6 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.permissoes import permissoes_de
 from app.relogio import agora
 
 
@@ -70,6 +72,8 @@ class Empresa(Base):
     horario: Mapped[dict] = mapped_column(JSON, default=dict)
     mensagem_boas_vindas: Mapped[str] = mapped_column(Text)
     mensagem_fora_horario: Mapped[str] = mapped_column(Text)
+    # a sessão cai depois deste tempo sem atividade (padrão da empresa; cada pessoa pode ter o seu)
+    inatividade_minutos: Mapped[int] = mapped_column(Integer, default=30, server_default=text("30"))
     # modo teste: nos canais reais, só os números da lista falam com a plataforma
     modo_teste: Mapped[bool] = mapped_column(Boolean, default=False)
     numeros_teste: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -93,8 +97,44 @@ class Usuario(Base):
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     ultima_atribuicao_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    totp_segredo: Mapped[bytes | None] = mapped_column(LargeBinary)
+    totp_ativo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    totp_ultimo_passo: Mapped[int | None] = mapped_column(BigInteger)
+    codigos_recuperacao: Mapped[list[str] | None] = mapped_column(JSON)
+    papel_id: Mapped[int | None] = mapped_column(ForeignKey("papel.id", ondelete="SET NULL"))
+    # minutos sem atividade até a sessão cair; vazio = usa o padrão da empresa
+    sessao_minutos: Mapped[int | None] = mapped_column(Integer)
+
+    papel: Mapped["Papel | None"] = relationship()
+
+    @property
+    def permissoes(self) -> list[str]:
+        return permissoes_de(self)
+
+    @property
+    def papel_nome(self) -> str | None:
+        return self.papel.nome if self.papel else None
 
     filas: Mapped[list["Fila"]] = relationship(secondary="fila_membro", back_populates="membros")
+
+
+class Papel(Base):
+    """Conjunto de permissões que define o que a pessoa vê e configura."""
+
+    __tablename__ = "papel"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(80), unique=True)
+    descricao: Mapped[str] = mapped_column(String(200), default="")
+    permissoes: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
+class TentativaLogin(Base):
+    __tablename__ = "tentativa_login"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chave: Mapped[str] = mapped_column(String(220))
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 
 class SessaoLogin(Base):
@@ -104,6 +144,7 @@ class SessaoLogin(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"))
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ultimo_uso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     usuario: Mapped[Usuario] = relationship()
 

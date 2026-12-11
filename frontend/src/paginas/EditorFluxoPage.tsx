@@ -11,7 +11,7 @@ import NoBloco, { type NoFluxo } from "../componentes/fluxo/NoBloco";
 import PainelBloco from "../componentes/fluxo/PainelBloco";
 import { api } from "../lib/api";
 import { BLOCOS, definicao, saidasDoBloco, type DadosBloco, type FluxoCompleto, type Gatilho, type Grafo, type Publico, type TipoBloco } from "../lib/fluxo";
-import { useSessao } from "../lib/sessao";
+import { usePode } from "../lib/permissoes";
 import { descreverGatilho, descreverPublico } from "./AutomacoesPage";
 
 const tiposDeNo = { bloco: NoBloco };
@@ -42,8 +42,7 @@ export default function EditorFluxoPage() {
 }
 
 function Editor({ fluxo }: { fluxo: FluxoCompleto }) {
-  const { usuario } = useSessao();
-  const gestao = usuario?.perfil === "GESTOR";
+  const gestao = usePode()("automacoes");
   const cliente = useQueryClient();
   const navegar = useNavigate();
   const inicial = useMemo(() => paraTela(fluxo.rascunho), [fluxo.rascunho]);

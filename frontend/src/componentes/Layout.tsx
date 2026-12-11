@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NavLink, Outlet } from "react-router-dom";
+import { usePode, type Permissao } from "../lib/permissoes";
 import { api } from "../lib/api";
 import { useEmpresa, useSessao } from "../lib/sessao";
 import { useTempoReal } from "../lib/tempoReal";
 import type { Conversa, Presenca, Usuario } from "../lib/tipos";
 import Avatar from "./Avatar";
+import AvisoSessao from "./AvisoSessao";
+import Elastico from "./Elastico";
 import Icone, { type NomeIcone } from "./Icone";
 
 const CORES_PRESENCA: Record<Presenca, string> = {
@@ -18,6 +21,7 @@ export default function Layout() {
   const { usuario, sair } = useSessao();
   const { data: empresa } = useEmpresa();
   const cliente = useQueryClient();
+  const pode = usePode();
   useTempoReal(!!usuario);
 
   const { data: minhas = [] } = useQuery({
@@ -32,15 +36,15 @@ export default function Layout() {
   });
 
   if (!usuario) return null;
-  const itens: { para: string; nome: string; icone: NomeIcone; gestao?: boolean; contador?: number }[] = [
+  const itens: { para: string; nome: string; icone: NomeIcone; precisa?: Permissao | Permissao[]; contador?: number }[] = [
     { para: "/", nome: "Atendimento", icone: "conversas", contador: naoLidas },
-    { para: "/automacoes", nome: "Automações", icone: "automacoes" },
+    { para: "/automacoes", nome: "Automações", icone: "automacoes", precisa: "automacoes" },
     { para: "/contatos", nome: "Contatos", icone: "contatos" },
-    { para: "/agenda", nome: "Agenda", icone: "agenda", gestao: true },
-    { para: "/campanhas", nome: "Campanhas", icone: "campanhas", gestao: true },
-    { para: "/relatorios", nome: "Relatórios", icone: "relatorios", gestao: true },
-    { para: "/equipe", nome: "Equipe e filas", icone: "equipe" },
-    { para: "/configuracoes", nome: "Configurações", icone: "ajustes", gestao: true },
+    { para: "/agenda", nome: "Agenda", icone: "agenda", precisa: "agenda" },
+    { para: "/campanhas", nome: "Campanhas", icone: "campanhas", precisa: "campanhas" },
+    { para: "/relatorios", nome: "Relatórios", icone: "relatorios", precisa: "relatorios" },
+    { para: "/equipe", nome: "Equipe e filas", icone: "equipe", precisa: "equipe" },
+    { para: "/configuracoes", nome: "Configurações", icone: "ajustes", precisa: ["configuracoes", "canais", "ia", "conhecimento"] },
     { para: "/testar", nome: "Testar como cliente", icone: "celular" },
   ];
 
@@ -59,7 +63,7 @@ export default function Layout() {
         </div>
         <nav className="flex-1 space-y-1 px-3">
           {itens
-            .filter((i) => !i.gestao || usuario.perfil === "GESTOR")
+            .filter((i) => !i.precisa || [i.precisa].flat().some((p) => pode(p)))
             .map((i) => (
               <NavLink
                 key={i.para}
@@ -77,11 +81,13 @@ export default function Layout() {
         </nav>
         <div className="border-t border-stone-200 p-4">
           <div className="flex items-center gap-3">
+            <NavLink to="/conta" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg" title="Minha conta e segurança">
             <Avatar nome={usuario.nome} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{usuario.nome}</p>
-              <p className="text-xs text-stone-500">{usuario.perfil === "GESTOR" ? "Gestão" : "Atendimento"}</p>
+              <p className="text-xs text-stone-500">{usuario.perfil === "GESTOR" ? "Administrador" : (usuario.papelNome ?? "Atendimento")}</p>
             </div>
+            </NavLink>
             <button onClick={sair} className="rounded p-1 text-stone-400 hover:bg-stone-100" title="Sair">
               <Icone nome="sair" className="h-4 w-4" />
             </button>
@@ -102,9 +108,10 @@ export default function Layout() {
           </label>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-auto">
+      <Elastico className="min-w-0 flex-1 overflow-auto">
         <Outlet />
-      </main>
+      </Elastico>
+      <AvisoSessao minutos={usuario.sessaoMinutos ?? empresa?.inatividadeMinutos ?? 30} />
     </div>
   );
 }

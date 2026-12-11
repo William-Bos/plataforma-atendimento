@@ -11,6 +11,11 @@ export interface Usuario {
   limiteConversas: number;
   ativo: boolean;
   filas: { id: number; nome: string }[];
+  papelId: number | null;
+  papelNome: string | null;
+  permissoes: string[];
+  sessaoMinutos: number | null;
+  totpAtivo: boolean;
 }
 
 export interface Empresa {
@@ -21,6 +26,7 @@ export interface Empresa {
   horario: Record<string, [string, string] | null>;
   mensagemBoasVindas: string;
   mensagemForaHorario: string;
+  inatividadeMinutos: number;
 }
 
 export interface Fila {
@@ -78,4 +84,12 @@ export interface RespostaRapida {
   id: number;
   atalho: string;
   texto: string;
+}
+
+export interface Papel {
+  id: number;
+  nome: string;
+  descricao: string;
+  permissoes: string[];
+  pessoas: number;
 }

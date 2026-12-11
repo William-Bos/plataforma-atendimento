@@ -2,8 +2,10 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
+
+from app.servicos.seguranca_conta import validar_senha
 
 
 class Modelo(BaseModel):
@@ -18,6 +20,7 @@ class EmpresaSaida(Modelo):
     horario: dict
     mensagem_boas_vindas: str
     mensagem_fora_horario: str
+    inatividade_minutos: int = 30
 
 
 class EmpresaEntrada(Modelo):
@@ -28,6 +31,7 @@ class EmpresaEntrada(Modelo):
     horario: dict[str, list[str] | None] = {}
     mensagem_boas_vindas: str = Field(min_length=1)
     mensagem_fora_horario: str = Field(min_length=1)
+    inatividade_minutos: int = Field(default=30, ge=5, le=480)
 
 
 class Instalacao(Modelo):
@@ -35,13 +39,41 @@ class Instalacao(Modelo):
     nome: str = Field(min_length=2)
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     senha: str = Field(min_length=8, max_length=200)
+    confirmacao: str | None = Field(default=None, max_length=200)
     modelo: str = "clinica"
     codigo: str = Field(default="", max_length=200)
+
+    @field_validator("senha")
+    @classmethod
+    def _forte(cls, valor: str, info) -> str:
+        return validar_senha(valor, str(info.data.get("email", "")))
+
+    @model_validator(mode="after")
+    def _confirma(self):
+        if self.confirmacao is not None and self.confirmacao != self.senha:
+            raise ValueError("A confirmação da senha não confere.")
+        return self
 
 
 class Login(Modelo):
     email: str = Field(max_length=200)
     senha: str = Field(max_length=200)
+    codigo: str = Field(default="", max_length=40)
+
+
+class TrocaSenha(Modelo):
+    senha_atual: str = Field(max_length=200)
+    nova_senha: str = Field(min_length=8, max_length=200)
+    confirmacao: str = Field(max_length=200)
+
+
+class CodigoDeVerificacao(Modelo):
+    codigo: str = Field(max_length=40)
+
+
+class DesativarSegundoFator(Modelo):
+    senha: str = Field(max_length=200)
+    codigo: str = Field(max_length=40)
 
 
 class FilaResumo(Modelo):
@@ -58,6 +90,11 @@ class UsuarioSaida(Modelo):
     limite_conversas: int
     ativo: bool
     filas: list[FilaResumo] = []
+    papel_id: int | None = None
+    papel_nome: str | None = None
+    permissoes: list[str] = []
+    sessao_minutos: int | None = None
+    totp_ativo: bool = False
 
 
 class UsuarioEntrada(Modelo):
@@ -67,6 +104,14 @@ class UsuarioEntrada(Modelo):
     limite_conversas: int = Field(ge=1, le=50, default=5)
     senha: str | None = Field(default=None, min_length=8, max_length=200)
     filas: list[int] = []
+    papel_id: int | None = None
+    sessao_minutos: int | None = Field(default=None, ge=5, le=720)
+
+    @field_validator("senha")
+    @classmethod
+    def _forte(cls, valor: str | None, info) -> str | None:
+        return validar_senha(valor, str(info.data.get("email", ""))) if valor else valor
+
     ativo: bool = True
 
 
@@ -215,3 +260,14 @@ class ReinicioSimulador(Modelo):
 class ModoTeste(Modelo):
     ativo: bool
     numeros: list[str] = []
+
+
+class PapelEntrada(Modelo):
+    nome: str = Field(min_length=2, max_length=80)
+    descricao: str = Field(default="", max_length=200)
+    permissoes: list[str] = []
+
+
+class PapelSaida(PapelEntrada):
+    id: int
+    pessoas: int = 0

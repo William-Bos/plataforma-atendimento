@@ -1,14 +1,16 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
 
-from app.dependencias import Banco, Gestor, Logado
-from app.esquemas import FilaEntrada, FilaSaida, Presenca, UsuarioEntrada, UsuarioSaida
-from app.modelos import Conversa, EstadoConversa, Fila, Usuario
+from app.dependencias import Banco, Gestor, Logado, exige
+from app.esquemas import FilaEntrada, FilaSaida, PapelEntrada, PapelSaida, Presenca, UsuarioEntrada, UsuarioSaida
+from app.modelos import Conversa, EstadoConversa, Fila, Papel, Usuario
 from app.modelos import Presenca as PresencaEnum
+from app.permissoes import PERMISSOES
 from app.seguranca import gerar_hash_senha
 from app.servicos.atendimento import Atendimento
 
 rotas = APIRouter(prefix="/api", tags=["equipe"])
+Equipe = exige("equipe")
 
 
 @rotas.get("/usuarios")
@@ -23,13 +25,27 @@ def _aplicar(banco, usuario: Usuario, dados: UsuarioEntrada) -> None:
     usuario.perfil = dados.perfil
     usuario.limite_conversas = dados.limite_conversas
     usuario.ativo = dados.ativo
+    usuario.sessao_minutos = dados.sessao_minutos
+    if dados.papel_id is not None and banco.get(Papel, dados.papel_id) is None:
+        raise HTTPException(422, "Papel inexistente")
+    usuario.papel_id = dados.papel_id
     if dados.senha:
         usuario.senha_hash = gerar_hash_senha(dados.senha)
     usuario.filas = list(banco.scalars(select(Fila).where(Fila.id.in_(dados.filas))))
 
 
+def _so_administrador_cria_administrador(eu: Usuario, dados: UsuarioEntrada, alvo: Usuario | None = None) -> None:
+    """Quem gerencia a equipe sem ser administrador não pode virar (nem mexer em) administrador,
+    nem trocar o próprio papel: senão daria mais permissão a si mesmo."""
+    if eu.perfil == "GESTOR":
+        return
+    if dados.perfil == "GESTOR" or (alvo is not None and (alvo.perfil == "GESTOR" or alvo.id == eu.id)):
+        raise HTTPException(403, "Só um administrador pode fazer isso")
+
+
 @rotas.post("/usuarios", status_code=201)
-def criar_usuario(dados: UsuarioEntrada, banco: Banco, _: Gestor) -> UsuarioSaida:
+def criar_usuario(dados: UsuarioEntrada, banco: Banco, eu: Equipe) -> UsuarioSaida:
+    _so_administrador_cria_administrador(eu, dados)
     if not dados.senha:
         raise HTTPException(422, "Defina uma senha inicial")
     if banco.scalar(select(Usuario).where(Usuario.email == dados.email.lower().strip())):
@@ -42,8 +58,9 @@ def criar_usuario(dados: UsuarioEntrada, banco: Banco, _: Gestor) -> UsuarioSaid
 
 
 @rotas.put("/usuarios/{usuario_id}")
-def editar_usuario(usuario_id: int, dados: UsuarioEntrada, banco: Banco, eu: Gestor) -> UsuarioSaida:
+def editar_usuario(usuario_id: int, dados: UsuarioEntrada, banco: Banco, eu: Equipe) -> UsuarioSaida:
     usuario = banco.get(Usuario, usuario_id) or _nao_achou()
+    _so_administrador_cria_administrador(eu, dados, usuario)
     if usuario.id == eu.id and (dados.perfil != "GESTOR" or not dados.ativo):
         raise HTTPException(409, "Você não pode tirar o próprio acesso de gestão")
     _aplicar(banco, usuario, dados)
@@ -86,14 +103,70 @@ def _salvar_fila(banco, fila: Fila, dados: FilaEntrada) -> FilaSaida:
 
 
 @rotas.post("/filas", status_code=201)
-def criar_fila(dados: FilaEntrada, banco: Banco, _: Gestor) -> FilaSaida:
+def criar_fila(dados: FilaEntrada, banco: Banco, _: Equipe) -> FilaSaida:
     return _salvar_fila(banco, Fila(), dados)
 
 
 @rotas.put("/filas/{fila_id}")
-def editar_fila(fila_id: int, dados: FilaEntrada, banco: Banco, _: Gestor) -> FilaSaida:
+def editar_fila(fila_id: int, dados: FilaEntrada, banco: Banco, _: Equipe) -> FilaSaida:
     return _salvar_fila(banco, banco.get(Fila, fila_id) or _nao_achou(), dados)
 
 
 def _nao_achou():
     raise HTTPException(404, "Não encontrado")
+
+
+# ---------- papéis e permissões (só administrador) ----------
+
+@rotas.get("/permissoes")
+def listar_permissoes(_: Equipe) -> list[dict]:
+    return [{"chave": k, "nome": n, "descricao": d} for k, (n, d) in PERMISSOES.items()]
+
+
+def _papel_saida(banco, papel: Papel) -> PapelSaida:
+    pessoas = banco.scalar(select(func.count()).select_from(Usuario).where(Usuario.papel_id == papel.id)) or 0
+    return PapelSaida(id=papel.id, nome=papel.nome, descricao=papel.descricao,
+                      permissoes=papel.permissoes, pessoas=pessoas)
+
+
+def _validar_permissoes(dados: PapelEntrada) -> list[str]:
+    desconhecidas = set(dados.permissoes) - set(PERMISSOES)
+    if desconhecidas:
+        raise HTTPException(422, "Permissão desconhecida")
+    return sorted(set(dados.permissoes))
+
+
+@rotas.get("/papeis")
+def listar_papeis(banco: Banco, _: Equipe) -> list[PapelSaida]:
+    return [_papel_saida(banco, p) for p in banco.scalars(select(Papel).order_by(Papel.nome))]
+
+
+@rotas.post("/papeis", status_code=201)
+def criar_papel(dados: PapelEntrada, banco: Banco, _: Gestor) -> PapelSaida:
+    if banco.scalar(select(Papel).where(Papel.nome == dados.nome.strip())):
+        raise HTTPException(409, "Já existe um papel com esse nome")
+    papel = Papel(nome=dados.nome.strip(), descricao=dados.descricao, permissoes=_validar_permissoes(dados))
+    banco.add(papel)
+    banco.commit()
+    return _papel_saida(banco, papel)
+
+
+@rotas.put("/papeis/{papel_id}")
+def editar_papel(papel_id: int, dados: PapelEntrada, banco: Banco, _: Gestor) -> PapelSaida:
+    papel = banco.get(Papel, papel_id) or _nao_achou()
+    outro = banco.scalar(select(Papel).where(Papel.nome == dados.nome.strip(), Papel.id != papel_id))
+    if outro:
+        raise HTTPException(409, "Já existe um papel com esse nome")
+    papel.nome, papel.descricao, papel.permissoes = dados.nome.strip(), dados.descricao, _validar_permissoes(dados)
+    banco.commit()
+    return _papel_saida(banco, papel)
+
+
+@rotas.delete("/papeis/{papel_id}", status_code=204)
+def apagar_papel(papel_id: int, banco: Banco, _: Gestor) -> None:
+    papel = banco.get(Papel, papel_id) or _nao_achou()
+    em_uso = banco.scalar(select(func.count()).select_from(Usuario).where(Usuario.papel_id == papel_id)) or 0
+    if em_uso:
+        raise HTTPException(409, "Há pessoas com este papel. Troque o papel delas antes de apagar.")
+    banco.delete(papel)
+    banco.commit()

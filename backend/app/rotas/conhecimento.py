@@ -5,12 +5,14 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import Field, field_validator
 from sqlalchemy import select
 
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.modelos import FonteConhecimento
 from app.servicos import conhecimento
+from app.servicos.seguranca_conta import validar_texto_de_arquivo
 
 rotas = APIRouter(prefix="/api/conhecimento", tags=["base de conhecimento"])
+Acesso = exige("conhecimento")
 TipoFonte = Literal["faq", "documento", "site"]
 
 
@@ -19,6 +21,11 @@ class FonteEntrada(Modelo):
     tipo: TipoFonte
     referencia: str | None = Field(default=None, max_length=1000)
     conteudo: str = Field(default="", max_length=conhecimento.LIMITE_CONTEUDO)
+
+    @field_validator("conteudo")
+    @classmethod
+    def _texto(cls, valor: str) -> str:
+        return validar_texto_de_arquivo(valor)
 
     @field_validator("titulo", mode="before")
     @classmethod
@@ -65,7 +72,7 @@ def _salvar(banco: Banco, dados: FonteEntrada, codigo: int | None = None) -> Fon
 
 
 @rotas.get("")
-def listar(banco: Banco, _: Gestor) -> list[FonteSaida]:
+def listar(banco: Banco, _: Acesso) -> list[FonteSaida]:
     return [
         FonteSaida.model_validate(fonte)
         for fonte in banco.scalars(select(FonteConhecimento).order_by(FonteConhecimento.id.desc()).limit(200))
@@ -73,7 +80,7 @@ def listar(banco: Banco, _: Gestor) -> list[FonteSaida]:
 
 
 @rotas.get("/buscar")
-def buscar(banco: Banco, _: Gestor, pergunta: Annotated[str, Query(min_length=1, max_length=400)]) -> list[TrechoSaida]:
+def buscar(banco: Banco, _: Acesso, pergunta: Annotated[str, Query(min_length=1, max_length=400)]) -> list[TrechoSaida]:
     return [
         TrechoSaida(fonte=FonteSaida.model_validate(fonte), texto=trecho.texto)
         for fonte, trecho in conhecimento.buscar(banco, pergunta.strip())
@@ -81,12 +88,12 @@ def buscar(banco: Banco, _: Gestor, pergunta: Annotated[str, Query(min_length=1,
 
 
 @rotas.post("", status_code=201)
-def criar(dados: FonteEntrada, banco: Banco, _: Gestor) -> FonteSaida:
+def criar(dados: FonteEntrada, banco: Banco, _: Acesso) -> FonteSaida:
     return _salvar(banco, dados)
 
 
 @rotas.get("/{codigo}")
-def detalhe(codigo: int, banco: Banco, _: Gestor) -> FonteDetalhe:
+def detalhe(codigo: int, banco: Banco, _: Acesso) -> FonteDetalhe:
     fonte = banco.get(FonteConhecimento, codigo)
     if fonte is None:
         raise HTTPException(404, "Fonte não encontrada")
@@ -94,11 +101,11 @@ def detalhe(codigo: int, banco: Banco, _: Gestor) -> FonteDetalhe:
 
 
 @rotas.put("/{codigo}")
-def editar(codigo: int, dados: FonteEntrada, banco: Banco, _: Gestor) -> FonteSaida:
+def editar(codigo: int, dados: FonteEntrada, banco: Banco, _: Acesso) -> FonteSaida:
     return _salvar(banco, dados, codigo)
 
 
 @rotas.delete("/{codigo}", status_code=204)
-def remover(codigo: int, banco: Banco, _: Gestor) -> None:
+def remover(codigo: int, banco: Banco, _: Acesso) -> None:
     banco.delete(_fonte(banco, codigo))
     banco.commit()

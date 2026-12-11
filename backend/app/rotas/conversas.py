@@ -23,6 +23,7 @@ from app.modelos import (
     TipoMensagem,
     Usuario,
 )
+from app.permissoes import tem_permissao
 from app.relogio import agora
 from app.servicos import copiloto, ia
 from app.servicos.atendimento import Atendimento
@@ -80,7 +81,7 @@ def listar(banco: Banco, usuario: Logado,
            caixa: Annotated[str, Query(pattern="^(minhas|fila|bot|todas|encerradas)$")] = "minhas",
            busca: str = "") -> list[ConversaSaida]:
     consulta = select(Conversa).join(Contato)
-    if usuario.perfil != "GESTOR":
+    if not tem_permissao(usuario, "conversas_todas"):
         consulta = consulta.where(_visibilidade(usuario))
     if caixa == "minhas":
         consulta = consulta.where(Conversa.estado == EstadoConversa.HUMANO, Conversa.atendente_id == usuario.id)
@@ -103,7 +104,7 @@ def _conversa(banco: Session, conversa_id: int, usuario: Usuario, *, precisa_ass
     conversa = banco.get(Conversa, conversa_id)
     if conversa is None:
         raise HTTPException(404, "Conversa não encontrada")
-    if usuario.perfil != "GESTOR":
+    if not tem_permissao(usuario, "conversas_todas"):
         propria = conversa.atendente_id == usuario.id
         na_fila = conversa.estado == EstadoConversa.FILA and any(f.id == conversa.fila_id for f in usuario.filas)
         if not propria and (precisa_assumir or not na_fila):

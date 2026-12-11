@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { useSessao } from "../lib/sessao";
+import { usePode } from "../lib/permissoes";
 
 const ROTA = "/campanhas";
 type Canal = { id: number; nome: string; tipo: "OFICIAL" | "CONECTA" };
@@ -12,8 +12,7 @@ type Campanha = { id: number; titulo: string; canal: string; estado: string; tot
 const ESTADOS: Record<string, string> = { rascunho: "Rascunho", ativa: "Ativa", pausada: "Pausada", cancelada: "Cancelada", concluida: "Concluída" };
 
 export default function CampanhasPage() {
-  const { usuario } = useSessao();
-  const gestor = usuario?.perfil === "GESTOR";
+  const gestor = usePode()("campanhas");
   const cliente = useQueryClient();
   const [csv, setCsv] = useState("");
   const [erroArquivo, setErroArquivo] = useState("");

@@ -4,12 +4,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field, SecretStr, field_validator
 from sqlalchemy import select
 
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.modelos import AssistenteIA, EventoConversa
 from app.servicos import assistentes, ia
 
 rotas = APIRouter(prefix="/api/assistentes-ia", tags=["assistentes de IA"])
+Acesso = exige("ia")
 
 
 class AssistenteEntrada(Modelo):
@@ -107,13 +108,13 @@ def _salvar(banco: Banco, assistente: AssistenteIA, dados: AssistenteEntrada) ->
 
 
 @rotas.get("")
-def listar(banco: Banco, _: Gestor) -> list[AssistenteSaida]:
+def listar(banco: Banco, _: Acesso) -> list[AssistenteSaida]:
     consulta = select(AssistenteIA).order_by(AssistenteIA.nome, AssistenteIA.id)
     return [AssistenteSaida.model_validate(assistente) for assistente in banco.scalars(consulta)]
 
 
 @rotas.get("/desempenho")
-def desempenho(banco: Banco, _: Gestor) -> list[dict]:
+def desempenho(banco: Banco, _: Acesso) -> list[dict]:
     consulta = (
         select(EventoConversa.detalhe).where(EventoConversa.tipo.in_(["ia_respondeu", "ia_copiloto", "ia_falhou"]))
         .order_by(EventoConversa.id.desc()).limit(30)
@@ -129,17 +130,17 @@ def desempenho(banco: Banco, _: Gestor) -> list[dict]:
 
 
 @rotas.post("", status_code=201)
-def criar(dados: AssistenteEntrada, banco: Banco, _: Gestor) -> AssistenteSaida:
+def criar(dados: AssistenteEntrada, banco: Banco, _: Acesso) -> AssistenteSaida:
     return _salvar(banco, AssistenteIA(provedor=dados.provedor), dados)
 
 
 @rotas.put("/{id_assistente}")
-def editar(id_assistente: int, dados: AssistenteEntrada, banco: Banco, _: Gestor) -> AssistenteSaida:
+def editar(id_assistente: int, dados: AssistenteEntrada, banco: Banco, _: Acesso) -> AssistenteSaida:
     return _salvar(banco, _assistente(banco, id_assistente), dados)
 
 
 @rotas.delete("/{id_assistente}", status_code=204)
-def remover(id_assistente: int, banco: Banco, _: Gestor) -> None:
+def remover(id_assistente: int, banco: Banco, _: Acesso) -> None:
     banco.delete(_assistente(banco, id_assistente))
     banco.commit()
 
@@ -149,13 +150,13 @@ def _orientacoes(assistente: AssistenteIA) -> OrientacoesSaida:
 
 
 @rotas.get("/{id_assistente}/orientacoes")
-def orientacoes(id_assistente: int, banco: Banco, _: Gestor) -> OrientacoesSaida:
+def orientacoes(id_assistente: int, banco: Banco, _: Acesso) -> OrientacoesSaida:
     return _orientacoes(_assistente(banco, id_assistente))
 
 
 @rotas.put("/{id_assistente}/orientacoes")
 def salvar_orientacoes(
-    id_assistente: int, dados: RascunhoOrientacoes, banco: Banco, _: Gestor,
+    id_assistente: int, dados: RascunhoOrientacoes, banco: Banco, _: Acesso,
 ) -> OrientacoesSaida:
     assistente = _assistente(banco, id_assistente)
     assistente.orientacoes_rascunho = [regra.model_dump() for regra in dados.orientacoes]
@@ -164,7 +165,7 @@ def salvar_orientacoes(
 
 
 @rotas.post("/{id_assistente}/orientacoes/publicar")
-def publicar_orientacoes(id_assistente: int, banco: Banco, _: Gestor) -> OrientacoesSaida:
+def publicar_orientacoes(id_assistente: int, banco: Banco, _: Acesso) -> OrientacoesSaida:
     assistente = banco.get(AssistenteIA, id_assistente, with_for_update=True)
     if assistente is None:
         raise HTTPException(404, "Assistente não encontrado")
@@ -174,7 +175,7 @@ def publicar_orientacoes(id_assistente: int, banco: Banco, _: Gestor) -> Orienta
 
 
 @rotas.post("/{id_assistente}/testar")
-def testar(id_assistente: int, dados: PerguntaIA, banco: Banco, _: Gestor) -> RespostaIA:
+def testar(id_assistente: int, dados: PerguntaIA, banco: Banco, _: Acesso) -> RespostaIA:
     pergunta = dados.pergunta.strip()
     if not pergunta:
         raise HTTPException(422, "Escreva uma pergunta para testar")

@@ -7,7 +7,7 @@ from pydantic import Field
 from sqlalchemy import select
 
 from app.config import configuracao
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import ContatoSaida, ConversaSaida, MensagemSaida, Modelo
 from app.modelos import Contato, Conversa, EntregaIntegracao, Integracao, Mensagem, TipoMensagem
 from app.rotas.conversas import conversa_saida
@@ -16,6 +16,7 @@ from app.servicos.destinos import endereco_autorizado
 from app.servicos.ia import ErroIA, cifrar_chave
 
 rotas = APIRouter(prefix="/api/integracoes", tags=["integrações"])
+Acesso = exige("canais")
 Escopo = Literal["conversas:ler", "contatos:ler", "contatos:etiquetar"]
 
 
@@ -65,7 +66,7 @@ def _autorizar(banco: Banco, authorization: str | None, escopo: Escopo) -> None:
 
 
 @rotas.get("")
-def listar(banco: Banco, _: Gestor) -> list[IntegracaoSaida]:
+def listar(banco: Banco, _: Acesso) -> list[IntegracaoSaida]:
     return [
         IntegracaoSaida.model_validate(item)
         for item in banco.scalars(select(Integracao).order_by(Integracao.id.desc()).limit(100))
@@ -73,7 +74,7 @@ def listar(banco: Banco, _: Gestor) -> list[IntegracaoSaida]:
 
 
 @rotas.post("", status_code=201)
-def criar(dados: NovaIntegracao, resposta: Response, banco: Banco, _: Gestor) -> dict:
+def criar(dados: NovaIntegracao, resposta: Response, banco: Banco, _: Acesso) -> dict:
     nome, url = dados.nome.strip(), (dados.url or "").strip() or None
     if not nome:
         raise HTTPException(422, "Informe o nome da integração")
@@ -99,13 +100,13 @@ def criar(dados: NovaIntegracao, resposta: Response, banco: Banco, _: Gestor) ->
 
 
 @rotas.delete("/{codigo}", status_code=204)
-def revogar(codigo: int, banco: Banco, _: Gestor) -> None:
+def revogar(codigo: int, banco: Banco, _: Acesso) -> None:
     _integracao(banco, codigo).ativo = False
     banco.commit()
 
 
 @rotas.post("/{codigo}/testar", status_code=202)
-def testar(codigo: int, banco: Banco, _: Gestor) -> dict:
+def testar(codigo: int, banco: Banco, _: Acesso) -> dict:
     integracao = _integracao(banco, codigo)
     if not integracao.ativo or not integracao.url:
         raise HTTPException(409, "Cadastre um webhook ativo para iniciar o teste")
@@ -116,7 +117,7 @@ def testar(codigo: int, banco: Banco, _: Gestor) -> dict:
 
 
 @rotas.get("/{codigo}/entregas")
-def entregas(codigo: int, banco: Banco, _: Gestor) -> list[EntregaSaida]:
+def entregas(codigo: int, banco: Banco, _: Acesso) -> list[EntregaSaida]:
     _integracao(banco, codigo)
     consulta = select(EntregaIntegracao).where(
         EntregaIntegracao.integracao_id == codigo,

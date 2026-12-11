@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import logging
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -48,7 +49,13 @@ async def ciclo_de_vida(_: FastAPI):
         await asyncio.gather(*tarefas, return_exceptions=True)
 
 
-app = FastAPI(title="Plataforma de atendimento", version="0.1.0", lifespan=ciclo_de_vida)
+app = FastAPI(
+    title="Plataforma de atendimento", version="0.1.0", lifespan=ciclo_de_vida,
+    # a documentação da API só aparece se a instalação pedir (EXPOR_DOCS=true): em produção fica fechada
+    docs_url="/api/docs" if configuracao().expor_docs else None,
+    redoc_url=None,
+    openapi_url="/api/openapi.json" if configuracao().expor_docs else None,
+)
 app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -74,6 +81,19 @@ async def verificar_licenca(requisicao: Request, seguir):
     return await seguir(requisicao)
 
 
+@app.middleware("http")
+async def cabecalhos_de_seguranca(requisicao: Request, seguir):
+    try:
+        resposta = await seguir(requisicao)
+    except Exception:
+        # nunca devolve detalhes internos (caminhos, SQL, variáveis) ao navegador
+        logging.getLogger("plataforma").exception("Erro interno em %s", requisicao.url.path)
+        resposta = JSONResponse({"detail": "Erro interno. Tente novamente."}, status_code=500)
+    resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resposta.headers.setdefault("Cache-Control", "no-store")
+    return resposta
+
+
 @app.exception_handler(ErroAtendimento)
 def erro_atendimento(_: Request, erro: ErroAtendimento) -> JSONResponse:
     return JSONResponse({"detail": erro.mensagem}, status_code=erro.status)
@@ -96,7 +116,7 @@ async def tempo_real(ws: WebSocket) -> None:
         return
     token = mensagem.get("text") or ""
     with FabricaSessao() as sessao:
-        usuario = usuario_pelo_token(sessao, token) if len(token) <= 128 else None
+        usuario = usuario_pelo_token(sessao, token, False) if len(token) <= 128 else None
         dados = (usuario.id, usuario.perfil) if usuario else None
     if dados is None:
         await ws.close(code=4401)

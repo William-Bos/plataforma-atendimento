@@ -83,3 +83,13 @@ Revisão de todos os commits até `a79c8e3`. 52 testes passavam e o painel compi
 - "sair" / "parar mensagens" durante atendimento humano ou na fila agora chega na equipe (antes a mensagem sumia); continua bloqueando campanhas.
 - Conecta: falha de uma mensagem (502) marca `entrega=falhou` e não trava a fila; número desconectado (503) mantém pendente.
 Risco que fica (decidir depois): com licença vencida, as mensagens recebidas (webhook Oficial e entrada Conecta) são recusadas.
+
+### Segurança da conta (11/12, 2ª rodada)
+- Bloqueio de login no banco (tabela `tentativa_login`): 8 erros por e-mail ou 20 por IP em 15 min = 429. O IP real vem do nginx (`set_real_ip_from`), nunca de cabeçalho vindo de fora.
+- Autenticador (TOTP, RFC 6238) em Minha conta, com QR Code, 8 códigos de recuperação de uso único, código nunca reutilizado. Segredo cifrado (AES-GCM).
+- Senha: mínimo 8, letras e números, sem lista de senhas comuns, sem o e-mail; confirmação na instalação e na troca; trocar a senha encerra as outras sessões.
+- Sessão cai após inatividade (padrão da empresa, 30 min; cada pessoa pode ter outro). O painel avisa 1 min antes. Consultas automáticas (sem `X-Atividade`) não renovam.
+- Papéis e permissões (`papel`): conversas_todas, automacoes, ia, conhecimento, campanhas, agenda, relatorios, equipe, canais, configuracoes. Administrador (perfil GESTOR) tem tudo e é o único que edita papéis. O servidor confere em cada rota (`exige("...")`); o menu só esconde.
+- Arquivos: CSV/TXT/MD recusam binário e caracteres de controle; nomes importados neutralizam fórmula de planilha. API sem `/docs` (liga com `EXPOR_DOCS=true`), erros 500 sem detalhes, `Cache-Control: no-store`.
+- Banco: sem SQL montado por texto (só ORM e consultas fixas com parâmetros).
+- Design: pulso de confirmação, troca de ícones com blur, efeito elástico nas bordas da rolagem, login em etapas, alvos de 44 px, opções avançadas recolhidas, retorno visual imediato (< 100 ms), respeita "reduzir movimento".

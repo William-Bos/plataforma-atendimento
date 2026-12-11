@@ -28,6 +28,7 @@ class Configuracao(BaseSettings):
     integracoes_origens: str = ""
     # código impresso pelo instalar.sh: sem ele ninguém faz a primeira configuração antes do dono
     codigo_instalacao: str = ""
+    expor_docs: bool = False
 
 
 @lru_cache

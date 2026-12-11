@@ -8,11 +8,12 @@ from sqlalchemy import select, text
 
 from app.canais import conecta
 from app.config import configuracao
-from app.dependencias import Banco, Gestor, Logado
+from app.dependencias import Banco, Logado, exige
 from app.modelos import Canal, Empresa, TipoCanal
 from app.servicos.atendimento import Atendimento
 
 rotas = APIRouter(prefix="/api/conecta", tags=["conecta"])
+Acesso = exige("canais")
 
 
 class EntradaConecta(BaseModel):
@@ -38,7 +39,7 @@ def _estado() -> dict:
 
 
 @rotas.get("/estado")
-def estado(resposta: Response, _: Gestor) -> dict:
+def estado(resposta: Response, _: Acesso) -> dict:
     resposta.headers["Cache-Control"] = "no-store"
     return _estado()
 
@@ -51,13 +52,13 @@ def estado_atendimento(banco: Banco, _: Logado) -> dict:
 
 
 @rotas.get("/ajustes")
-def ajustes(banco: Banco, _: Gestor) -> AjustesConecta:
+def ajustes(banco: Banco, _: Acesso) -> AjustesConecta:
     empresa = Atendimento(banco).empresa()
     return AjustesConecta(digitando=empresa.conecta_digitando, intervalo=empresa.conecta_intervalo)
 
 
 @rotas.put("/ajustes")
-def salvar_ajustes(dados: AjustesConecta, banco: Banco, _: Gestor) -> AjustesConecta:
+def salvar_ajustes(dados: AjustesConecta, banco: Banco, _: Acesso) -> AjustesConecta:
     empresa = Atendimento(banco).empresa()
     empresa.conecta_digitando = dados.digitando
     empresa.conecta_intervalo = dados.intervalo
@@ -66,7 +67,7 @@ def salvar_ajustes(dados: AjustesConecta, banco: Banco, _: Gestor) -> AjustesCon
 
 
 @rotas.post("/parear")
-def parear(resposta: Response, banco: Banco, _: Gestor) -> dict:
+def parear(resposta: Response, banco: Banco, _: Acesso) -> dict:
     if not conecta.configurado():
         raise HTTPException(409, "Conecta está indisponível nesta instalação")
     canal = banco.scalar(select(Canal).where(Canal.tipo == TipoCanal.CONECTA))

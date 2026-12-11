@@ -1,17 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { useEmpresa, useSessao } from "../lib/sessao";
+import { usePode } from "../lib/permissoes";
+import { useEmpresa } from "../lib/sessao";
 
 type Horario = {
   id: number; recurso: string; inicio: string; fim: string; reservaId: number | null; contato: string | null;
 };
 
 export default function AgendaPage() {
-  const { usuario } = useSessao();
   const { data: empresa } = useEmpresa();
   const cliente = useQueryClient();
-  const gestor = usuario?.perfil === "GESTOR";
+  const gestor = usePode()("agenda");
   const chave = ["agenda"];
   const { data, error, isPending } = useQuery({
     queryKey: chave, queryFn: () => api<Horario[]>("/agenda/horarios"), enabled: gestor,

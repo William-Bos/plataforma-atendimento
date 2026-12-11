@@ -62,7 +62,18 @@ def gestor(cliente) -> dict:
         "senha": "senha-forte-1", "modelo": "clinica",
     })
     assert resposta.status_code == 201, resposta.text
+    # Os testes pulam horas no relógio falso; sem isso a sessão cairia por inatividade. Os testes de
+    # inatividade chamam `definir_inatividade(30)`.
+    definir_inatividade(100_000)
     return {"Authorization": f"Bearer {resposta.json()['token']}"}
+
+
+def definir_inatividade(minutos: int) -> None:
+    from app.db import FabricaSessao
+
+    with FabricaSessao() as banco:
+        banco.execute(text("UPDATE empresa SET inatividade_minutos = :m"), {"m": minutos})
+        banco.commit()
 
 
 def entrar(cliente, email: str, senha: str) -> dict:
@@ -86,11 +97,3 @@ def cliente_escreve(cliente, cabecalho, texto: str, telefone: str = "55119888877
                             json={"telefone": telefone, "nome": nome, "texto": texto})
     assert resposta.status_code == 202, resposta.text
     return resposta.json()["conversaId"]
-
-
-@pytest.fixture(autouse=True)
-def _limpar_falhas_de_login():
-    from app.rotas.acesso import _FALHAS
-    _FALHAS.clear()
-    yield
-    _FALHAS.clear()

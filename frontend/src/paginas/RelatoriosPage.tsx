@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { useEmpresa, useSessao } from "../lib/sessao";
+import { usePode } from "../lib/permissoes";
+import { useEmpresa } from "../lib/sessao";
 
 type IA = { chave: string; modelo: string; provedor: string; execucoes: number; tokensEntrada: number | null; tokensSaida: number | null; custoEstimado: string | null; tarifa: { entrada: string; saida: string } | null };
 type WhatsApp = { categoria: string; quantidade: number; custoEstimado: string | null; tarifa: string | null };
@@ -20,10 +21,9 @@ function dataLocal(fuso: string) {
 }
 
 export default function RelatoriosPage() {
-  const { usuario } = useSessao();
   const { data: empresa } = useEmpresa();
   const [periodo, setPeriodo] = useState<{ inicio: string; fim: string } | null>(null);
-  const gestor = usuario?.perfil === "GESTOR";
+  const gestor = usePode()("relatorios");
   const hoje = dataLocal(empresa?.fuso ?? "America/Sao_Paulo");
   const { inicio, fim } = periodo ?? { inicio: hoje.slice(0, 8) + "01", fim: hoje };
   const relatorio = useQuery({

@@ -1,12 +1,13 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.servicos.atendimento import Atendimento
 from app.servicos.licenca import EstadoLicenca, verificar
 
 rotas = APIRouter(prefix="/api/licenca", tags=["licença"])
+Acesso = exige("canais")
 
 
 class LicencaEntrada(Modelo):
@@ -14,12 +15,12 @@ class LicencaEntrada(Modelo):
 
 
 @rotas.get("")
-def consultar(banco: Banco, _: Gestor) -> EstadoLicenca:
+def consultar(banco: Banco, _: Acesso) -> EstadoLicenca:
     return verificar(Atendimento(banco).empresa().licenca_assinada)
 
 
 @rotas.put("")
-def ativar(dados: LicencaEntrada, banco: Banco, _: Gestor) -> EstadoLicenca:
+def ativar(dados: LicencaEntrada, banco: Banco, _: Acesso) -> EstadoLicenca:
     codigo = dados.codigo.strip()
     estado = verificar(codigo)
     if estado.estado != "ativa":

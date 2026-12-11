@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.dependencias import Banco, Logado
 from app.esquemas import MensagemSaida, MensagemSimulador, ReinicioSimulador
 from app.modelos import Canal, Contato, Conversa, Fluxo, Mensagem, TipoCanal, TipoMensagem
+from app.permissoes import tem_permissao
 from app.servicos.atendimento import Atendimento
 
 rotas = APIRouter(prefix="/api/simulador", tags=["simulador"])
@@ -13,7 +14,7 @@ rotas = APIRouter(prefix="/api/simulador", tags=["simulador"])
 
 @rotas.post("/mensagens", status_code=202)
 def cliente_escreve(dados: MensagemSimulador, banco: Banco, usuario: Logado) -> dict:
-    if dados.fluxo_id and usuario.perfil != "GESTOR":
+    if dados.fluxo_id and not tem_permissao(usuario, "automacoes"):
         raise HTTPException(403, "Só a gestão pode testar rascunhos de automações")
     canal = banco.scalar(select(Canal).where(Canal.tipo == TipoCanal.SIMULADO))
     if canal is None:

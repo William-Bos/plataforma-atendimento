@@ -23,6 +23,7 @@ from app.modelos import (
 )
 from app.relogio import agora
 from app.servicos.licenca import operacao_liberada
+from app.servicos.seguranca_conta import neutralizar_formula
 
 
 class ErroCampanha(Exception):
@@ -64,7 +65,7 @@ def importar(conteudo: str) -> tuple[list[dict], dict]:
                 rejeitados["duplicados"] += 1
                 continue
             aceitos[telefone] = {
-                "telefone": telefone, "nome": (linha.get("nome") or "").strip()[:120],
+                "telefone": telefone, "nome": neutralizar_formula((linha.get("nome") or "").strip()[:120]),
                 "origem_consentimento": origem[:240],
             }
     except csv.Error as erro:

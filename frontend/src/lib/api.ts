@@ -1,3 +1,5 @@
+import { houveAtividadeRecente } from "./atividade";
+
 const CHAVE_TOKEN = "atendimento.token";
 
 export function tokenSalvo(): string | null {
@@ -22,6 +24,7 @@ export async function api<T>(caminho: string, opcoes: { metodo?: string; corpo?:
   const cabecalhos: Record<string, string> = {};
   const token = tokenSalvo();
   if (token) cabecalhos.Authorization = `Bearer ${token}`;
+  if (houveAtividadeRecente()) cabecalhos["X-Atividade"] = "1";
   if (opcoes.corpo !== undefined) cabecalhos["Content-Type"] = "application/json";
   const resposta = await fetch(`/api${caminho}`, {
     method: opcoes.metodo ?? (opcoes.corpo !== undefined ? "POST" : "GET"),
@@ -30,6 +33,7 @@ export async function api<T>(caminho: string, opcoes: { metodo?: string; corpo?:
   });
   if (resposta.status === 401 && token) {
     salvarToken(null);
+    sessionStorage.setItem("atendimento.sessaoExpirou", "1");
     window.location.href = "/login";
   }
   if (!resposta.ok) {

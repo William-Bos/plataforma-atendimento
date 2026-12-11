@@ -9,6 +9,7 @@ import EditorFluxoPage from "./paginas/EditorFluxoPage";
 import AtendimentoPage from "./paginas/AtendimentoPage";
 import CampanhasPage from "./paginas/CampanhasPage";
 import ConfiguracoesPage from "./paginas/ConfiguracoesPage";
+import ContaPage from "./paginas/ContaPage";
 import ContatosPage from "./paginas/ContatosPage";
 import EquipePage from "./paginas/EquipePage";
 import InstalacaoPage from "./paginas/InstalacaoPage";
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="relatorios" element={<RelatoriosPage />} />
         <Route path="equipe" element={<EquipePage />} />
         <Route path="configuracoes" element={<ConfiguracoesPage />} />
+        <Route path="conta" element={<ContaPage />} />
         <Route path="testar" element={<SimuladorPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

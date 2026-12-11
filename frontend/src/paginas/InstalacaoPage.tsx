@@ -10,7 +10,7 @@ const NOMES_MODELO: Record<string, { titulo: string; texto: string }> = {
 };
 
 export default function InstalacaoPage({ modelos, exigeCodigo }: { modelos: string[]; exigeCodigo: boolean }) {
-  const [dados, setDados] = useState({ empresa: "", nome: "", email: "", senha: "", codigo: "", modelo: modelos[0] ?? "clinica" });
+  const [dados, setDados] = useState({ empresa: "", nome: "", email: "", senha: "", confirmacao: "", codigo: "", modelo: modelos[0] ?? "clinica" });
   const instalar = useMutation({
     mutationFn: () => api<{ token: string }>("/instalacao", { corpo: dados }),
     onSuccess: (r) => {
@@ -70,8 +70,13 @@ export default function InstalacaoPage({ modelos, exigeCodigo }: { modelos: stri
           </label>
         </div>
         <label className="block">
-          <span className="rotulo">Senha (mínimo 8 caracteres)</span>
-          <input className="campo" type="password" value={dados.senha} onChange={mudar("senha")} required minLength={8} />
+          <span className="rotulo">Senha (8+ caracteres, com letras e números)</span>
+          <input className="campo" type="password" value={dados.senha} onChange={mudar("senha")} required minLength={8} autoComplete="new-password" />
+        </label>
+        <label className="block">
+          <span className="rotulo">Repita a senha</span>
+          <input className="campo" type="password" value={dados.confirmacao} onChange={mudar("confirmacao")} required autoComplete="new-password" />
+          {dados.confirmacao && dados.confirmacao !== dados.senha && <span className="mt-1 block text-xs text-red-600">As senhas não são iguais.</span>}
         </label>
         {instalar.error && <p className="text-sm text-red-600">{instalar.error.message}</p>}
         <button className="botao w-full" disabled={instalar.isPending}>

@@ -2,23 +2,30 @@ from typing import Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException
-from pydantic import Field
+from pydantic import Field, field_validator
 from sqlalchemy import func, select, update
 
 from app.canais import oficial
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.modelos import Campanha, Canal, Contato, DestinoCampanha, Mensagem, TipoCanal
 from app.relogio import agora
 from app.servicos import campanhas
 from app.servicos.atendimento import Atendimento
 from app.servicos.licenca import operacao_liberada
+from app.servicos.seguranca_conta import validar_texto_de_arquivo
 
 rotas = APIRouter(prefix="/api/campanhas", tags=["campanhas"])
+Acesso = exige("campanhas")
 
 
 class CSVEntrada(Modelo):
     csv: str = Field(min_length=1, max_length=180000)
+
+    @field_validator("csv")
+    @classmethod
+    def _texto(cls, valor: str) -> str:
+        return validar_texto_de_arquivo(valor)
 
 
 class NovaCampanha(CSVEntrada):
@@ -58,7 +65,7 @@ def _modelos(canal: Canal) -> list[dict]:
 
 
 @rotas.get("/canais")
-def canais(banco: Banco, _: Gestor) -> list[dict]:
+def canais(banco: Banco, _: Acesso) -> list[dict]:
     consulta = select(Canal).where(
         Canal.ativo, Canal.tipo.in_([TipoCanal.CONECTA, TipoCanal.OFICIAL]),
     ).order_by(Canal.nome)
@@ -66,12 +73,12 @@ def canais(banco: Banco, _: Gestor) -> list[dict]:
 
 
 @rotas.get("/canais/{codigo}/modelos")
-def modelos(codigo: int, banco: Banco, _: Gestor) -> list[dict]:
+def modelos(codigo: int, banco: Banco, _: Acesso) -> list[dict]:
     return _modelos(_canal(banco, codigo))
 
 
 @rotas.post("/previa")
-def previa(dados: CSVEntrada, banco: Banco, _: Gestor) -> dict:
+def previa(dados: CSVEntrada, banco: Banco, _: Acesso) -> dict:
     aceitos, rejeitados = _importar(dados.csv)
     empresa = Atendimento(banco).empresa()
     telefones = [item["telefone"] for item in aceitos]
@@ -87,7 +94,7 @@ def previa(dados: CSVEntrada, banco: Banco, _: Gestor) -> dict:
 
 
 @rotas.get("")
-def listar(banco: Banco, _: Gestor) -> list[dict]:
+def listar(banco: Banco, _: Acesso) -> list[dict]:
     consulta = (
         select(
             Campanha, Canal.nome, func.count(DestinoCampanha.id),
@@ -104,7 +111,7 @@ def listar(banco: Banco, _: Gestor) -> list[dict]:
 
 
 @rotas.post("", status_code=201)
-def cadastrar(dados: NovaCampanha, banco: Banco, _: Gestor) -> dict:
+def cadastrar(dados: NovaCampanha, banco: Banco, _: Acesso) -> dict:
     aceitos, _ = _importar(dados.csv)
     if not aceitos or not dados.titulo.strip():
         raise HTTPException(422, "Informe um título e uma lista com consentimento válido.")
@@ -134,7 +141,7 @@ def cadastrar(dados: NovaCampanha, banco: Banco, _: Gestor) -> dict:
 
 
 @rotas.post("/{codigo}/acao")
-def mudar_estado(codigo: int, dados: Acao, banco: Banco, _: Gestor) -> dict:
+def mudar_estado(codigo: int, dados: Acao, banco: Banco, _: Acesso) -> dict:
     campanha = banco.get(Campanha, codigo, with_for_update=True)
     if campanha is None:
         raise HTTPException(404, "Campanha não encontrada.")

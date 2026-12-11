@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 from sqlalchemy import and_, select
 
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.modelos import Contato, HorarioAgenda, ReservaAgenda
 from app.relogio import agora
@@ -12,6 +12,7 @@ from app.servicos import agenda
 from app.servicos.atendimento import Atendimento
 
 rotas = APIRouter(prefix="/api/agenda", tags=["agenda"])
+Acesso = exige("agenda")
 
 
 class NovoHorario(Modelo):
@@ -34,7 +35,7 @@ class HorarioSaida(Modelo):
 
 
 @rotas.get("/horarios")
-def horarios(banco: Banco, _: Gestor) -> list[HorarioSaida]:
+def horarios(banco: Banco, _: Acesso) -> list[HorarioSaida]:
     consulta = select(HorarioAgenda, ReservaAgenda.id, Contato.nome).outerjoin(
         ReservaAgenda, and_(ReservaAgenda.horario_id == HorarioAgenda.id, ReservaAgenda.cancelada_em.is_(None)),
     ).outerjoin(Contato, Contato.id == ReservaAgenda.contato_id).where(
@@ -47,7 +48,7 @@ def horarios(banco: Banco, _: Gestor) -> list[HorarioSaida]:
 
 
 @rotas.post("/horarios", status_code=201)
-def criar_horario(dados: NovoHorario, banco: Banco, _: Gestor) -> HorarioSaida:
+def criar_horario(dados: NovoHorario, banco: Banco, _: Acesso) -> HorarioSaida:
     recurso = dados.recurso.strip()
     if not recurso:
         raise HTTPException(422, "Informe o recurso ou serviço da agenda.")
@@ -61,7 +62,7 @@ def criar_horario(dados: NovoHorario, banco: Banco, _: Gestor) -> HorarioSaida:
 
 
 @rotas.delete("/horarios/{codigo}", status_code=204)
-def bloquear_horario(codigo: int, banco: Banco, _: Gestor) -> None:
+def bloquear_horario(codigo: int, banco: Banco, _: Acesso) -> None:
     horario = banco.get(HorarioAgenda, codigo, with_for_update=True)
     if horario is None:
         raise HTTPException(404, "Horário não encontrado")
@@ -75,7 +76,7 @@ def bloquear_horario(codigo: int, banco: Banco, _: Gestor) -> None:
 
 
 @rotas.delete("/reservas/{codigo}", status_code=204)
-def cancelar(codigo: int, banco: Banco, _: Gestor) -> None:
+def cancelar(codigo: int, banco: Banco, _: Acesso) -> None:
     reserva = banco.get(ReservaAgenda, codigo, with_for_update=True)
     if reserva is None:
         raise HTTPException(404, "Reserva não encontrada")
@@ -85,7 +86,7 @@ def cancelar(codigo: int, banco: Banco, _: Gestor) -> None:
 
 
 @rotas.put("/reservas/{codigo}", status_code=204)
-def reagendar(codigo: int, dados: Reagendamento, banco: Banco, _: Gestor) -> None:
+def reagendar(codigo: int, dados: Reagendamento, banco: Banco, _: Acesso) -> None:
     try:
         agenda.reagendar(banco, codigo, dados.horario_id)
         banco.commit()

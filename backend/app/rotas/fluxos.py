@@ -3,13 +3,14 @@ import copy
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from app.dependencias import Banco, Gestor, Logado
+from app.dependencias import Banco, Logado, exige
 from app.esquemas import Ativar, FluxoCompleto, FluxoEntrada, FluxoNovo, FluxoResumo
 from app.modelos import AssistenteIA, Conversa, Fila, Fluxo
 from app.relogio import agora
 from app.servicos.fluxos import TIPOS_GATILHO, grafo_inicial, validar_grafo
 
 rotas = APIRouter(prefix="/api/fluxos", tags=["automações"])
+Acesso = exige("automacoes")
 
 
 def _resumo(f: Fluxo) -> dict:
@@ -46,7 +47,7 @@ def listar(banco: Banco, _: Logado) -> list[FluxoResumo]:
 
 
 @rotas.post("", status_code=201)
-def criar(dados: FluxoNovo, banco: Banco, _: Gestor) -> FluxoCompleto:
+def criar(dados: FluxoNovo, banco: Banco, _: Acesso) -> FluxoCompleto:
     fluxo = Fluxo(nome=dados.nome, descricao=dados.descricao, gatilho={"tipo": "palavra_chave", "palavras": []},
                   publico={"numeros": [], "etiquetas": []}, rascunho=grafo_inicial(),
                   criado_em=agora(), atualizado_em=agora())
@@ -62,7 +63,7 @@ def ver(fluxo_id: int, banco: Banco, _: Logado) -> FluxoCompleto:
 
 
 @rotas.put("/{fluxo_id}")
-def salvar(fluxo_id: int, dados: FluxoEntrada, banco: Banco, _: Gestor) -> FluxoCompleto:
+def salvar(fluxo_id: int, dados: FluxoEntrada, banco: Banco, _: Acesso) -> FluxoCompleto:
     fluxo = _fluxo(banco, fluxo_id)
     fluxo.nome, fluxo.descricao, fluxo.prioridade = dados.nome, dados.descricao, dados.prioridade
     fluxo.gatilho = _limpar_gatilho(dados.gatilho or fluxo.gatilho)
@@ -75,7 +76,7 @@ def salvar(fluxo_id: int, dados: FluxoEntrada, banco: Banco, _: Gestor) -> Fluxo
 
 
 @rotas.post("/{fluxo_id}/publicar")
-def publicar(fluxo_id: int, banco: Banco, _: Gestor) -> FluxoCompleto:
+def publicar(fluxo_id: int, banco: Banco, _: Acesso) -> FluxoCompleto:
     fluxo = _fluxo(banco, fluxo_id)
     filas = set(banco.scalars(select(Fila.id)))
     assistentes = set(banco.scalars(select(AssistenteIA.id)))
@@ -93,7 +94,7 @@ def publicar(fluxo_id: int, banco: Banco, _: Gestor) -> FluxoCompleto:
 
 
 @rotas.put("/{fluxo_id}/ativo")
-def ativar(fluxo_id: int, dados: Ativar, banco: Banco, _: Gestor) -> FluxoResumo:
+def ativar(fluxo_id: int, dados: Ativar, banco: Banco, _: Acesso) -> FluxoResumo:
     fluxo = _fluxo(banco, fluxo_id)
     if dados.ativo and fluxo.publicado is None:
         raise HTTPException(409, "Publique a automação antes de ativar")
@@ -103,7 +104,7 @@ def ativar(fluxo_id: int, dados: Ativar, banco: Banco, _: Gestor) -> FluxoResumo
 
 
 @rotas.post("/{fluxo_id}/duplicar", status_code=201)
-def duplicar(fluxo_id: int, banco: Banco, _: Gestor) -> FluxoCompleto:
+def duplicar(fluxo_id: int, banco: Banco, _: Acesso) -> FluxoCompleto:
     origem = _fluxo(banco, fluxo_id)
     copia = Fluxo(nome=f"{origem.nome} (cópia)", descricao=origem.descricao, prioridade=origem.prioridade,
                   gatilho=origem.gatilho, publico=origem.publico, rascunho=copy.deepcopy(origem.rascunho),
@@ -114,7 +115,7 @@ def duplicar(fluxo_id: int, banco: Banco, _: Gestor) -> FluxoCompleto:
 
 
 @rotas.delete("/{fluxo_id}", status_code=204)
-def apagar(fluxo_id: int, banco: Banco, _: Gestor) -> None:
+def apagar(fluxo_id: int, banco: Banco, _: Acesso) -> None:
     fluxo = _fluxo(banco, fluxo_id)
     em_uso = banco.scalar(select(Conversa.id).where(Conversa.fluxo_id == fluxo.id).limit(1))
     if em_uso:

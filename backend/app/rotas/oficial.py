@@ -12,7 +12,7 @@ from sqlalchemy import select, text
 from app.canais import oficial
 from app.config import configuracao
 from app.db import FabricaSessao
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, exige
 from app.esquemas import Modelo
 from app.modelos import Canal, Conversa, Mensagem, TipoCanal
 from app.relogio import agora
@@ -21,6 +21,7 @@ from app.servicos.ia import ErroIA, cifrar_chave
 from app.tempo_real import avisar
 
 rotas = APIRouter(prefix="/api/oficial", tags=["WhatsApp Oficial"])
+Acesso = exige("canais")
 ID_META = r"^[0-9]{5,22}$"
 ORDEM_ENTREGA = {"enviada": 1, "falhou": 1, "entregue": 2, "lida": 3}
 ESTADOS_META = {"sent": "enviada", "failed": "falhou", "delivered": "entregue", "read": "lida"}
@@ -49,12 +50,12 @@ def _estado(canal: Canal | None) -> dict:
 
 
 @rotas.get("/configuracao")
-def ver_configuracao(banco: Banco, _: Gestor) -> dict:
+def ver_configuracao(banco: Banco, _: Acesso) -> dict:
     return _estado(_canal(banco))
 
 
 @rotas.put("/configuracao")
-def salvar_configuracao(dados: ConfigurarOficial, banco: Banco, _: Gestor) -> dict:
+def salvar_configuracao(dados: ConfigurarOficial, banco: Banco, _: Acesso) -> dict:
     if not oficial.configurado():
         raise HTTPException(409, "Configure o segredo do aplicativo e o token de verificação da Meta no servidor.")
     Atendimento(banco).empresa()

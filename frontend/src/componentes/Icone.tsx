@@ -12,6 +12,11 @@ const CAMINHOS = {
   agenda: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2",
   relatorios: "M4 4v16h16M8 16v-4m5 4V8m5 8V5",
   campanhas: "M4 10v4h4l11 5V5L8 10H4Zm4 4 2 6h3",
+  ok: "M5 12.5l4.5 4.5L19 7.5",
+  olho: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  olhoFechado: "M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.4 7.5C3.7 9.2 2 12 2 12s3.5 6 10 6c1.4 0 2.7-.3 3.8-.7",
+  copiar: "M9 9h11v11H9zM5 15V4h11",
+  cadeado: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   nota: "M5 4h14v12l-4 4H5V4Zm10 16v-4h4",
 } as const;
 

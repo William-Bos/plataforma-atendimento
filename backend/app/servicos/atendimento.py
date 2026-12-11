@@ -26,6 +26,7 @@ from app.modelos import (
     TipoMensagem,
     Usuario,
 )
+from app.permissoes import tem_permissao
 from app.relogio import agora
 from app.servicos.horario import dentro_do_horario
 from app.servicos.integracoes import registrar_eventos
@@ -342,7 +343,7 @@ class Atendimento:
     # ---------- ações do painel ----------
 
     def _pode_mexer(self, conversa: Conversa, usuario: Usuario) -> None:
-        if usuario.perfil == "GESTOR":
+        if tem_permissao(usuario, "conversas_todas"):
             return
         if conversa.estado == E.HUMANO and conversa.atendente_id != usuario.id:
             raise ErroAtendimento("Esta conversa está com outra pessoa", 403)

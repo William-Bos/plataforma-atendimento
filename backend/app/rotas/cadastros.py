@@ -3,7 +3,7 @@ import re
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import or_, select
 
-from app.dependencias import Banco, Gestor, Logado
+from app.dependencias import Banco, Logado, exige
 from app.esquemas import (
     ContatoEntrada,
     ContatoSaida,
@@ -16,6 +16,7 @@ from app.esquemas import (
 from app.modelos import Contato, Empresa, RespostaRapida
 
 rotas = APIRouter(prefix="/api", tags=["cadastros"])
+Acesso = exige("configuracoes")
 
 
 @rotas.get("/empresa")
@@ -28,7 +29,7 @@ def ver_empresa(banco: Banco) -> EmpresaSaida:
 
 
 @rotas.put("/empresa")
-def salvar_empresa(dados: EmpresaEntrada, banco: Banco, _: Gestor) -> EmpresaSaida:
+def salvar_empresa(dados: EmpresaEntrada, banco: Banco, _: Acesso) -> EmpresaSaida:
     empresa = banco.scalar(select(Empresa))
     for campo, valor in dados.model_dump().items():
         setattr(empresa, campo, valor)
@@ -65,7 +66,7 @@ def listar_respostas(banco: Banco, _: Logado) -> list[RespostaRapidaSaida]:
 
 
 @rotas.post("/respostas-rapidas", status_code=201)
-def criar_resposta(dados: RespostaRapidaEntrada, banco: Banco, _: Gestor) -> RespostaRapidaSaida:
+def criar_resposta(dados: RespostaRapidaEntrada, banco: Banco, _: Acesso) -> RespostaRapidaSaida:
     if banco.scalar(select(RespostaRapida).where(RespostaRapida.atalho == dados.atalho)):
         raise HTTPException(409, "Já existe esse atalho")
     resposta = RespostaRapida(atalho=dados.atalho, texto=dados.texto)
@@ -75,7 +76,7 @@ def criar_resposta(dados: RespostaRapidaEntrada, banco: Banco, _: Gestor) -> Res
 
 
 @rotas.delete("/respostas-rapidas/{resposta_id}", status_code=204)
-def apagar_resposta(resposta_id: int, banco: Banco, _: Gestor) -> None:
+def apagar_resposta(resposta_id: int, banco: Banco, _: Acesso) -> None:
     resposta = banco.get(RespostaRapida, resposta_id)
     if resposta:
         banco.delete(resposta)
@@ -83,14 +84,14 @@ def apagar_resposta(resposta_id: int, banco: Banco, _: Gestor) -> None:
 
 
 @rotas.get("/empresa/modo-teste")
-def ver_modo_teste(banco: Banco, _: Gestor) -> ModoTeste:
+def ver_modo_teste(banco: Banco, _: Acesso) -> ModoTeste:
     """Só a gestão vê: a lista de números não aparece na rota pública /empresa."""
     empresa = banco.scalar(select(Empresa))
     return ModoTeste(ativo=empresa.modo_teste, numeros=empresa.numeros_teste or [])
 
 
 @rotas.put("/empresa/modo-teste")
-def salvar_modo_teste(dados: ModoTeste, banco: Banco, _: Gestor) -> ModoTeste:
+def salvar_modo_teste(dados: ModoTeste, banco: Banco, _: Acesso) -> ModoTeste:
     empresa = banco.scalar(select(Empresa))
     numeros = list(dict.fromkeys(n.strip() for n in dados.numeros if len(re.sub(r"\D", "", n)) >= 8))
     if dados.ativo and not numeros:

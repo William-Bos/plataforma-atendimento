@@ -9,6 +9,7 @@ import ModeloWhatsApp from "../componentes/ModeloWhatsApp";
 import Modal from "../componentes/Modal";
 import { api } from "../lib/api";
 import { esperaDesde, hora, quando, telefone } from "../lib/formatar";
+import { usePode } from "../lib/permissoes";
 import { useSessao } from "../lib/sessao";
 import type { Contato, Conversa, Estado, Fila, Mensagem, RespostaRapida, Usuario } from "../lib/tipos";
 
@@ -29,7 +30,7 @@ const ESTADOS: Record<Estado, { nome: string; cor: string }> = {
 
 export default function AtendimentoPage() {
   const { id } = useParams();
-  const { usuario } = useSessao();
+  const pode = usePode();
   const [caixa, setCaixa] = useState<Caixa>("minhas");
   const [busca, setBusca] = useState("");
   const navegar = useNavigate();
@@ -61,7 +62,7 @@ export default function AtendimentoPage() {
               <input className="flex-1 bg-transparent outline-none" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             <div className="flex flex-wrap gap-1">
-              {CAIXAS.filter((c) => c.id !== "bot" || usuario?.perfil === "GESTOR").map((c) => (
+              {CAIXAS.filter((c) => c.id !== "bot" || pode("conversas_todas")).map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setCaixa(c.id)}
@@ -112,6 +113,7 @@ export default function AtendimentoPage() {
 
 function PainelConversa({ conversaId }: { conversaId: number }) {
   const { usuario } = useSessao();
+  const pode = usePode();
   const cliente = useQueryClient();
   const [erro, setErro] = useState<string | null>(null);
   const [transferindo, setTransferindo] = useState(false);
@@ -146,7 +148,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
   }
   if (!conversa || !usuario) return <div className="flex-1" />;
   const minha = conversa.estado === "HUMANO" && conversa.atendenteId === usuario.id;
-  const podeMexer = usuario.perfil === "GESTOR" || minha;
+  const podeMexer = pode("conversas_todas") || minha;
   const aberta = conversa.estado !== "ENCERRADA";
 
   return (

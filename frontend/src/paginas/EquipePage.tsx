@@ -4,13 +4,17 @@ import Avatar from "../componentes/Avatar";
 import Modal from "../componentes/Modal";
 import { api } from "../lib/api";
 import { useSessao } from "../lib/sessao";
-import type { Fila, Usuario } from "../lib/tipos";
+import { usePode } from "../lib/permissoes";
+import type { Fila, Papel, Usuario } from "../lib/tipos";
+import PapeisEquipe from "../componentes/PapeisEquipe";
 
 const PRESENCAS = { ONLINE: ["Disponível", "bg-emerald-500"], AUSENTE: ["Ausente", "bg-amber-400"], OFFLINE: ["Offline", "bg-stone-300"] } as const;
 
 export default function EquipePage() {
   const { usuario } = useSessao();
-  const gestao = usuario?.perfil === "GESTOR";
+  const gestao = usePode()("equipe");
+  const admin = usuario?.perfil === "GESTOR";
+  const { data: papeis = [] } = useQuery({ queryKey: ["papeis"], queryFn: () => api<Papel[]>("/papeis"), enabled: gestao });
   const { data: usuarios = [] } = useQuery({ queryKey: ["usuarios"], queryFn: () => api<Usuario[]>("/usuarios") });
   const { data: filas = [] } = useQuery({ queryKey: ["filas"], queryFn: () => api<Fila[]>("/filas") });
   const [editandoUsuario, setEditandoUsuario] = useState<Usuario | "novo" | null>(null);
@@ -44,7 +48,7 @@ export default function EquipePage() {
                   {u.nome} {!u.ativo && <span className="text-xs text-stone-400">(desativado)</span>}
                 </p>
                 <p className="truncate text-xs text-stone-500">
-                  {u.perfil === "GESTOR" ? "Gestão" : "Atendimento"} · até {u.limiteConversas} conversas · {u.filas.map((f) => f.nome).join(", ") || "sem fila"}
+                  {u.perfil === "GESTOR" ? "Administrador" : (u.papelNome ?? "Atendimento")} · {u.totpAtivo ? "autenticador ativo · " : ""}até {u.limiteConversas} conversas · {u.filas.map((f) => f.nome).join(", ") || "sem fila"}
                 </p>
               </div>
               <span className="flex items-center gap-1.5 text-xs text-stone-500">
@@ -81,13 +85,15 @@ export default function EquipePage() {
         </div>
       </section>
 
-      {editandoUsuario && <FormUsuario usuario={editandoUsuario === "novo" ? null : editandoUsuario} filas={filas} aoFechar={() => setEditandoUsuario(null)} />}
+      {admin && <PapeisEquipe />}
+
+      {editandoUsuario && <FormUsuario usuario={editandoUsuario === "novo" ? null : editandoUsuario} filas={filas} papeis={papeis} admin={admin} aoFechar={() => setEditandoUsuario(null)} />}
       {editandoFila && <FormFila fila={editandoFila === "nova" ? null : editandoFila} usuarios={usuarios} aoFechar={() => setEditandoFila(null)} />}
     </div>
   );
 }
 
-function FormUsuario({ usuario, filas, aoFechar }: { usuario: Usuario | null; filas: Fila[]; aoFechar: () => void }) {
+function FormUsuario({ usuario, filas, papeis, admin, aoFechar }: { usuario: Usuario | null; filas: Fila[]; papeis: Papel[]; admin: boolean; aoFechar: () => void }) {
   const cliente = useQueryClient();
   const [dados, setDados] = useState({
     nome: usuario?.nome ?? "",
@@ -97,6 +103,8 @@ function FormUsuario({ usuario, filas, aoFechar }: { usuario: Usuario | null; fi
     senha: "",
     filas: usuario?.filas.map((f) => f.id) ?? [],
     ativo: usuario?.ativo ?? true,
+    papelId: usuario?.papelId ?? (null as number | null),
+    sessaoMinutos: usuario?.sessaoMinutos ?? (null as number | null),
   });
   const salvar = useMutation({
     mutationFn: () =>
@@ -126,10 +134,23 @@ function FormUsuario({ usuario, filas, aoFechar }: { usuario: Usuario | null; fi
             <input className="campo" type="email" value={dados.email} onChange={(e) => setDados({ ...dados, email: e.target.value })} required />
           </label>
           <label className="block">
-            <span className="rotulo">Perfil</span>
-            <select className="campo" value={dados.perfil} onChange={(e) => setDados({ ...dados, perfil: e.target.value as Usuario["perfil"] })}>
-              <option value="ATENDENTE">Atendimento</option>
-              <option value="GESTOR">Gestão</option>
+            <span className="rotulo">O que a pessoa pode ver</span>
+            <select
+              className="campo"
+              disabled={dados.perfil === "GESTOR" && !admin}
+              value={dados.perfil === "GESTOR" ? "admin" : (dados.papelId ?? "")}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDados({ ...dados, perfil: v === "admin" ? "GESTOR" : "ATENDENTE", papelId: v === "admin" || v === "" ? null : Number(v) });
+              }}
+            >
+              <option value="">Atendente (só atende)</option>
+              {papeis.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+              {admin && <option value="admin">Administrador (acesso total)</option>}
             </select>
           </label>
           <label className="block">
@@ -151,6 +172,14 @@ function FormUsuario({ usuario, filas, aoFechar }: { usuario: Usuario | null; fi
             ))}
           </div>
         </div>
+        <details className="rounded-lg border border-stone-200 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-stone-600">Opções avançadas</summary>
+          <label className="mt-3 block">
+            <span className="rotulo">Sai sozinho após (minutos sem usar)</span>
+            <input className="campo" type="number" min={5} max={720} placeholder="Padrão da empresa" value={dados.sessaoMinutos ?? ""} onChange={(e) => setDados({ ...dados, sessaoMinutos: e.target.value ? Number(e.target.value) : null })} />
+            <span className="mt-1 block text-xs text-stone-500">Deixe vazio para usar o tempo padrão definido em Configurações.</span>
+          </label>
+        </details>
         {usuario && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={dados.ativo} onChange={(e) => setDados({ ...dados, ativo: e.target.checked })} /> Acesso ativo
