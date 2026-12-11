@@ -3,9 +3,7 @@ import { useEffect } from "react";
 import { tokenSalvo } from "./api";
 
 interface Evento {
-  tipo: "mensagem" | "conversa" | "equipe";
-  conversaId?: number;
-  telefone?: string;
+  tipo: "conectado" | "mensagem" | "conversa" | "equipe";
 }
 
 /** Mantém o painel em dia: cada aviso do servidor atualiza as consultas afetadas. */
@@ -16,13 +14,21 @@ export function useTempoReal(ativo: boolean) {
     let ws: WebSocket | null = null;
     let fechado = false;
     let espera = 1000;
+    let reconectar: ReturnType<typeof setTimeout>;
 
     const conectar = () => {
+      const token = tokenSalvo();
+      if (fechado || !token) return;
       const protocolo = window.location.protocol === "https:" ? "wss" : "ws";
-      ws = new WebSocket(`${protocolo}://${window.location.host}/api/ws?token=${tokenSalvo() ?? ""}`);
-      ws.onopen = () => (espera = 1000);
+      const conexao = new WebSocket(`${protocolo}://${window.location.host}/api/ws`);
+      ws = conexao;
+      conexao.onopen = () => conexao.send(token);
       ws.onmessage = (e) => {
         const evento = JSON.parse(e.data) as Evento;
+        if (evento.tipo === "conectado") {
+          espera = 1000;
+          return;
+        }
         if (evento.tipo === "equipe") {
           cliente.invalidateQueries({ queryKey: ["usuarios"] });
           cliente.invalidateQueries({ queryKey: ["filas"] });
@@ -30,21 +36,20 @@ export function useTempoReal(ativo: boolean) {
         }
         cliente.invalidateQueries({ queryKey: ["conversas"] });
         cliente.invalidateQueries({ queryKey: ["filas"] });
-        if (evento.conversaId) {
-          cliente.invalidateQueries({ queryKey: ["conversa", evento.conversaId] });
-          cliente.invalidateQueries({ queryKey: ["mensagens", evento.conversaId] });
-        }
-        if (evento.telefone) cliente.invalidateQueries({ queryKey: ["celular", evento.telefone] });
+        cliente.invalidateQueries({ queryKey: ["conversa"] });
+        cliente.invalidateQueries({ queryKey: ["mensagens"] });
+        cliente.invalidateQueries({ queryKey: ["celular"] });
       };
-      ws.onclose = () => {
-        if (fechado) return;
-        setTimeout(conectar, espera);
+      ws.onclose = (evento) => {
+        if (fechado || evento.code === 4401) return;
+        reconectar = setTimeout(conectar, espera);
         espera = Math.min(espera * 2, 15000);
       };
     };
     conectar();
     return () => {
       fechado = true;
+      clearTimeout(reconectar);
       ws?.close();
     };
   }, [ativo, cliente]);

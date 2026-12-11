@@ -68,16 +68,25 @@ def saude() -> dict:
 
 
 @app.websocket("/api/ws")
-async def tempo_real(ws: WebSocket, token: str = "") -> None:
+async def tempo_real(ws: WebSocket) -> None:
+    await ws.accept()
+    try:
+        mensagem = await asyncio.wait_for(ws.receive(), timeout=5)
+    except TimeoutError:
+        await ws.close(code=4401)
+        return
+    if mensagem["type"] == "websocket.disconnect":
+        return
+    token = mensagem.get("text") or ""
     with FabricaSessao() as sessao:
-        usuario = usuario_pelo_token(sessao, token)
+        usuario = usuario_pelo_token(sessao, token) if len(token) <= 128 else None
         dados = (usuario.id, usuario.perfil) if usuario else None
     if dados is None:
         await ws.close(code=4401)
         return
-    await ws.accept()
     cliente = await central.entrar(ws, *dados)
     try:
+        await ws.send_json({"tipo": "conectado"})
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:

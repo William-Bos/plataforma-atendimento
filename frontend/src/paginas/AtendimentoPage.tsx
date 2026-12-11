@@ -26,6 +26,7 @@ const ESTADOS: Record<Estado, { nome: string; cor: string }> = {
 
 export default function AtendimentoPage() {
   const { id } = useParams();
+  const { usuario } = useSessao();
   const [caixa, setCaixa] = useState<Caixa>("minhas");
   const [busca, setBusca] = useState("");
   const navegar = useNavigate();
@@ -46,7 +47,7 @@ export default function AtendimentoPage() {
             <input className="flex-1 bg-transparent outline-none" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
           <div className="flex flex-wrap gap-1">
-            {CAIXAS.map((c) => (
+            {CAIXAS.filter((c) => c.id !== "bot" || usuario?.perfil === "GESTOR").map((c) => (
               <button
                 key={c.id}
                 onClick={() => setCaixa(c.id)}
@@ -99,7 +100,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
   const cliente = useQueryClient();
   const [erro, setErro] = useState<string | null>(null);
   const [transferindo, setTransferindo] = useState(false);
-  const { data: conversa } = useQuery({
+  const { data: conversa, error: erroConversa } = useQuery({
     queryKey: ["conversa", conversaId],
     queryFn: () => api<Conversa>(`/conversas/${conversaId}`),
   });
@@ -123,9 +124,12 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
     onError: (e) => setErro(e.message),
   });
 
+  if (erroConversa) {
+    return <div className="grid flex-1 place-items-center p-6 text-sm text-stone-500" role="status">{erroConversa.message}</div>;
+  }
   if (!conversa || !usuario) return <div className="flex-1" />;
   const minha = conversa.estado === "HUMANO" && conversa.atendenteId === usuario.id;
-  const podeMexer = usuario.perfil === "GESTOR" || conversa.estado !== "HUMANO" || minha;
+  const podeMexer = usuario.perfil === "GESTOR" || minha;
   const aberta = conversa.estado !== "ENCERRADA";
 
   return (
@@ -145,7 +149,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
             {conversa.estado === "FILA" && ` · ${conversa.fila}`}
           </span>
           {aberta && !minha && (
-            <button className="botao" onClick={() => acao.mutate("assumir")} disabled={acao.isPending || !podeMexer}>
+            <button className="botao" onClick={() => acao.mutate("assumir")} disabled={acao.isPending}>
               Assumir
             </button>
           )}
@@ -172,7 +176,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
           ))}
           <div ref={fim} />
         </div>
-        {aberta && <Compositor conversaId={conversaId} podeResponder={minha} />}
+        {aberta && podeMexer && <Compositor conversaId={conversaId} podeResponder={minha} />}
       </section>
       <PainelContato contato={conversa.contato} />
       {transferindo && <ModalTransferir conversa={conversa} aoFechar={() => setTransferindo(false)} />}

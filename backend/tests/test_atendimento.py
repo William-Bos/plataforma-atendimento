@@ -1,4 +1,6 @@
+import pytest
 from sqlalchemy import select
+from starlette.websockets import WebSocketDisconnect
 
 from app.db import FabricaSessao
 from app.modelos import EventoConversa
@@ -114,7 +116,8 @@ def test_responder_nota_e_transferencias(cliente, gestor):
 
     # devolver ao bot e encerrar
     assert cliente.post(f"/api/conversas/{conversa_id}/devolver", headers=ana["h"]).json()["estado"] == "BOT"
-    assert cliente.post(f"/api/conversas/{conversa_id}/encerrar", headers=ana["h"]).json()["estado"] == "ENCERRADA"
+    assert cliente.post(f"/api/conversas/{conversa_id}/encerrar", headers=ana["h"]).status_code == 403
+    assert cliente.post(f"/api/conversas/{conversa_id}/encerrar", headers=gestor).json()["estado"] == "ENCERRADA"
 
     with FabricaSessao() as s:
         tipos = list(s.scalars(select(EventoConversa.tipo).where(EventoConversa.conversa_id == conversa_id)
@@ -143,7 +146,39 @@ def test_atendente_so_ve_fila_dos_seus_setores(cliente, gestor):
     _offline(cliente, gestor)
     ana = criar_atendente(cliente, gestor, "Ana Lima", "ana@sorrisopleno.com.br", [1])
     cliente.put("/api/eu/presenca", headers=ana["h"], json={"presenca": "AUSENTE"})
-    cliente_escreve(cliente, gestor, "oi")
+    conversa_id = cliente_escreve(cliente, gestor, "oi")
     cliente_escreve(cliente, gestor, "2")
     assert cliente.get("/api/conversas", headers=ana["h"], params={"caixa": "fila"}).json() == []
     assert len(cliente.get("/api/conversas", headers=gestor, params={"caixa": "fila"}).json()) == 1
+    rota = f"/api/conversas/{conversa_id}"
+    assert cliente.get("/api/conversas", headers=ana["h"], params={"caixa": "todas"}).json() == []
+    assert cliente.get(rota, headers=ana["h"]).status_code == 403
+    assert cliente.get(rota + "/mensagens", headers=ana["h"]).status_code == 403
+    assert cliente.post(rota + "/assumir", headers=ana["h"]).status_code == 403
+    assert cliente.post(rota + "/notas", headers=ana["h"], json={"texto": "Nota indevida"}).status_code == 403
+
+
+def test_membro_da_fila_pode_assumir_conversa(cliente, gestor):
+    _offline(cliente, gestor)
+    ana = criar_atendente(cliente, gestor, "Ana Lima", "ana@sorrisopleno.com.br", [2])
+    conversa_id = cliente_escreve(cliente, gestor, "oi")
+    cliente_escreve(cliente, gestor, "2")
+    rota = f"/api/conversas/{conversa_id}"
+    assert cliente.get(rota + "/mensagens", headers=ana["h"]).status_code == 200
+    assert cliente.post(rota + "/notas", headers=ana["h"], json={"texto": "Nota"}).status_code == 403
+    assert cliente.post(rota + "/assumir", headers=ana["h"]).status_code == 200
+    assert cliente.post(rota + "/notas", headers=ana["h"], json={"texto": "Nota"}).status_code == 201
+
+
+def test_tempo_real_autentica_e_envia_aviso_sem_dados_pessoais(cliente, gestor):
+    with cliente.websocket_connect("/api/ws") as ws:
+        ws.send_text("token-invalido")
+        with pytest.raises(WebSocketDisconnect) as erro:
+            ws.receive_json()
+        assert erro.value.code == 4401
+
+    with cliente.websocket_connect("/api/ws") as ws:
+        ws.send_text(gestor["Authorization"].removeprefix("Bearer "))
+        assert ws.receive_json() == {"tipo": "conectado"}
+        cliente_escreve(cliente, gestor, "oi")
+        assert ws.receive_json() == {"tipo": "conversa"}

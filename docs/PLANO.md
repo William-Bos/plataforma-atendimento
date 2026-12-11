@@ -2,6 +2,7 @@
 
 > Fonte de verdade do plano. Atualize o status ao terminar cada etapa e faça commit + push a cada mudança.
 > Plano original (com custos e preços): https://claude.ai/artifact/3qMYxWP2GhkMkaZnyXpiZD
+> Decisões de arquitetura, ordem de implementação e critérios de aceite por entrega: [Arquitetura e testes](ARQUITETURA-E-TESTES.md).
 
 ## Produto
 Plataforma de atendimento no WhatsApp com IA, filas de atendentes e automações visuais, vendida para várias empresas. **Cada cliente instala no próprio servidor** (nada fica hospedado pelo dono do produto). Duas edições do mesmo código:
@@ -26,6 +27,8 @@ Todos os clientes usam a mesma base de código, o mesmo painel e os mesmos compo
 
 ### Fase 1: base do produto ✅ (PR #1)
 Login e perfis, primeira configuração guiada, filas e distribuição, caixa em tempo real, equipe, contatos, marca e horário, simulador, Docker + `instalar.sh`, CI.
+
+- [x] Revisão de acesso ao atendimento: gestão vê todas as conversas, atendentes veem as próprias e as filas às quais pertencem. A conexão em tempo real autentica após abrir e envia avisos sem telefone ou código da conversa.
 
 ### Fase 2: Conecta + IA + licença
 - [x] Modo teste: lista de números que a plataforma atende (os outros são ignorados). Configurações > Modo teste; `Atendimento.pode_receber`; o simulador ignora o modo teste

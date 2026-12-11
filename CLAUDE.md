@@ -32,7 +32,7 @@ Dono: William (escreve em português informal; responder em português, frases s
 - Distribuição (`Atendimento.distribuir`): `pg_advisory_xact_lock` por fila; só ONLINE, membro da fila e abaixo do limite; menor carga, depois quem recebeu há mais tempo. Roda ao entrar na fila, ao ficar ONLINE, ao liberar conversa e ao salvar a fila
 - Na FILA o bot avisa a posição no máximo a cada 5 min. Fora do horário manda `mensagem_fora_horario`
 - Transferir para fila volta para FILA; para pessoa atribui direto. Notas internas são mensagens `NOTA` (o contato nunca recebe)
-- Login: `Authorization: Bearer` (scrypt + token SHA-256, 12 h). GESTOR configura; ATENDENTE atende só as próprias conversas
+- Login: `Authorization: Bearer` (scrypt + token SHA-256, 12 h). GESTOR configura e vê todas as conversas. ATENDENTE vê as próprias e as filas das quais faz parte. As ações de atendimento exigem assumir a conversa. No WebSocket, o token é enviado na primeira mensagem e os avisos carregam só o tipo de atualização.
 - Primeira configuração: `POST /api/instalacao` (só funciona com o banco vazio)
 
 ## Automações (ver `docs/AUTOMACOES.md`)
@@ -57,7 +57,7 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 - Mensagens de commit em português
 
 ## Documentação
-`docs/PLANO.md` (decisões, custos, módulos e status das fases: atualizar a cada etapa), `docs/AUTOMACOES.md`, `AGENTS.md`. Plano original (Claude Doc): https://claude.ai/artifact/3qMYxWP2GhkMkaZnyXpiZD
+`docs/PLANO.md` (decisões, custos, módulos e status das fases: atualizar a cada etapa), `docs/ARQUITETURA-E-TESTES.md` (ordem de entrega e critérios de teste), `docs/AUTOMACOES.md`, `AGENTS.md`. Plano original (Claude Doc): https://claude.ai/artifact/3qMYxWP2GhkMkaZnyXpiZD
 
 ## Status e próximas fases
 - Fase 1 (feita): instalação guiada, filas/distribuição, caixa em tempo real, equipe, marca, simulador, Docker + instalar.sh

@@ -68,8 +68,8 @@ class Atendimento:
         for evento in eventos:
             central.publicar(evento)
 
-    def _avisar(self, tipo: str, conversa: Conversa) -> None:
-        self._eventos.append({"tipo": tipo, "conversaId": conversa.id, "telefone": conversa.contato.telefone})
+    def _avisar(self, tipo: str) -> None:
+        self._eventos.append({"tipo": tipo})
 
     def empresa(self) -> Empresa:
         empresa = self.s.scalar(select(Empresa))
@@ -85,7 +85,7 @@ class Atendimento:
         if tipo in (TipoMensagem.ENTRADA, TipoMensagem.SAIDA):
             conversa.ultima_mensagem_em = msg.criada_em
         self.s.flush()
-        self._avisar("mensagem", conversa)
+        self._avisar("mensagem")
         return msg
 
     def _enviar(self, conversa: Conversa, texto: str, origem: str, usuario: Usuario | None = None,
@@ -121,7 +121,7 @@ class Atendimento:
         self.s.add(EventoConversa(conversa_id=conversa.id, tipo=tipo, de_estado=de, para_estado=para,
                                   usuario_id=usuario.id if usuario else None, detalhe=detalhe, criado_em=momento))
         self.s.flush()
-        self._avisar("conversa", conversa)
+        self._avisar("conversa")
 
     # ---------- mensagem que chega do WhatsApp ----------
 
@@ -160,7 +160,7 @@ class Atendimento:
             self.s.add(conversa)
             self.s.flush()
             self.s.refresh(conversa)
-            self._avisar("conversa", conversa)
+            self._avisar("conversa")
         self._registrar(conversa, TipoMensagem.ENTRADA, texto, "contato").id_externo = id_externo
 
         estado = E(conversa.estado)
