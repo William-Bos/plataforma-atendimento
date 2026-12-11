@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from app.modelos import AssistenteIA
-from app.servicos import conhecimento, ia
+from app.servicos import conhecimento, ia, memoria_ia
 
 
 @dataclass(frozen=True)
@@ -20,7 +20,8 @@ class SemFontesIA(ia.ErroIA):
 
 
 def responder(
-    banco: Session, assistente: AssistenteIA, pergunta: str, *, rascunho: bool = False, exigir_fontes: bool = False,
+    banco: Session, assistente: AssistenteIA, pergunta: str, *,
+    rascunho: bool = False, exigir_fontes: bool = False, memoria_individual: str = "",
 ) -> RespostaContextual:
     from app.servicos.fluxos import normalizar
 
@@ -32,13 +33,16 @@ def responder(
             (termo := normalizar(palavra)) and termo in mensagem for palavra in regra["palavras"]
         )
     ][:3]
+    aprovada = memoria_ia.resposta_aprovada(banco, assistente.id, pergunta)
+    if aprovada and not rascunho:
+        return RespostaContextual(aprovada, 0, 0, [], ["Resposta aprovada pela gestão"])
     fontes = conhecimento.buscar(banco, pergunta[:400])
     if exigir_fontes and not fontes:
         raise SemFontesIA("A base de conhecimento não tem fontes para esta pergunta.", 409)
-    resposta = ia.responder(assistente, pergunta, orientacoes=orientacoes, fontes=[
-        {"titulo": fonte.titulo, "texto": trecho.texto}
-        for fonte, trecho in fontes
-    ])
+    resposta = ia.responder(
+        assistente, pergunta, orientacoes=orientacoes, memoria_individual=memoria_individual,
+        fontes=[{"titulo": fonte.titulo, "texto": trecho.texto} for fonte, trecho in fontes],
+    )
     return RespostaContextual(
         resposta.texto, resposta.tokens_entrada, resposta.tokens_saida, orientacoes,
         [fonte.titulo for fonte, _ in fontes],

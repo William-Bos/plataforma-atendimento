@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Avatar from "../componentes/Avatar";
 import Icone from "../componentes/Icone";
+import MemoriaContatoIA from "../componentes/MemoriaContatoIA";
 import Modal from "../componentes/Modal";
 import { api } from "../lib/api";
 import { esperaDesde, hora, quando, telefone } from "../lib/formatar";
@@ -182,9 +183,15 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
           )}
         </header>
         {erro && <p className="bg-red-50 px-5 py-2 text-sm text-red-700">{erro}</p>}
+        {podeMexer && (
+          <details className="border-b border-stone-200 bg-white px-5 py-2 text-sm">
+            <summary className="cursor-pointer font-medium">Memória do contato</summary>
+            <div className="max-w-xl pt-3"><MemoriaContatoIA conversaId={conversaId} /></div>
+          </details>
+        )}
         <div className="flex-1 space-y-2 overflow-auto bg-stone-50 px-6 py-4">
           {mensagens.map((m) => (
-            <Balao key={m.id} m={m} />
+            <Balao key={m.id} m={m} conversaId={podeMexer ? conversaId : undefined} />
           ))}
           <div ref={fim} />
         </div>
@@ -196,7 +203,7 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
   );
 }
 
-function Balao({ m }: { m: Mensagem }) {
+function Balao({ m, conversaId }: { m: Mensagem; conversaId?: number }) {
   if (m.tipo === "SISTEMA")
     return (
       <p className="py-1 text-center text-xs text-stone-400">
@@ -205,7 +212,7 @@ function Balao({ m }: { m: Mensagem }) {
     );
   const doContato = m.tipo === "ENTRADA";
   const nota = m.tipo === "NOTA";
-  const autor = nota ? `Nota de ${m.autor}` : m.origem === "bot" ? "Bot" : m.autor;
+  const autor = nota ? `Nota de ${m.autor}` : m.origem === "bot" ? "Bot" : m.origem === "ia" ? "IA" : m.autor;
   return (
     <div className={`flex ${doContato ? "justify-start" : "justify-end"}`}>
       <div
@@ -227,7 +234,31 @@ function Balao({ m }: { m: Mensagem }) {
         <p className="mt-1 text-right text-xs text-stone-500">
           {m.envioPendente && "Aguardando envio · "}{hora(m.criadaEm)}
         </p>
+        {conversaId && m.tipo === "SAIDA" && (m.origem === "ia" || m.origem === "atendente") && (
+          <AvaliacaoResposta conversaId={conversaId} mensagem={m} />
+        )}
       </div>
+    </div>
+  );
+}
+
+function AvaliacaoResposta({ conversaId, mensagem }: { conversaId: number; mensagem: Mensagem }) {
+  const avaliar = useMutation({
+    mutationFn: (parecer: "util" | "nao_util" | "equipe") =>
+      api(`/conversas/${conversaId}/mensagens/${mensagem.id}/aprendizado`, { corpo: { parecer } }),
+  });
+  return (
+    <div className="mt-1 flex flex-wrap items-center justify-end gap-2 text-xs">
+      {mensagem.origem === "ia" ? (
+        <>
+          <button aria-label="Resposta útil" className="rounded px-1 hover:bg-white" disabled={avaliar.isPending} onClick={() => avaliar.mutate("util")}>👍</button>
+          <button aria-label="Resposta precisa de revisão" className="rounded px-1 hover:bg-white" disabled={avaliar.isPending} onClick={() => avaliar.mutate("nao_util")}>👎</button>
+        </>
+      ) : (
+        <button className="text-stone-600 underline" disabled={avaliar.isPending} onClick={() => avaliar.mutate("equipe")}>Sugerir para a IA</button>
+      )}
+      {avaliar.isSuccess && <span className="text-stone-600" role="status">Enviado para revisão</span>}
+      {avaliar.error && <span className="text-red-600" role="alert">{avaliar.error.message}</span>}
     </div>
   );
 }

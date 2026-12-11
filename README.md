@@ -61,6 +61,8 @@ A busca textual usa português no PostgreSQL. Para adicionar busca semântica, c
 
 Cada assistente pode ter orientações acionadas por palavras-chave. Salve o rascunho, teste uma pergunta com o rascunho selecionado e publique quando a resposta estiver adequada. No editor de automações, selecione o assistente no bloco **Responder com IA** e ligue os caminhos de resposta, falta de fonte e falha conforme o fluxo.
 
+No atendimento, avalie uma resposta da IA ou sugira uma resposta da equipe. A gestão revisa em **Configurações → Aprendizado da IA**, junto das perguntas que ficaram sem fonte. Uma resposta aprovada pode ser reutilizada pelo mesmo assistente quando a pergunta se repetir. Use **Memória do contato** para registrar informações que só servem para os atendimentos daquele contato.
+
 O Compose instala a extensão pgvector na imagem do banco. Para rodar fora do Compose, instale a extensão para a versão do PostgreSQL usada pelo ambiente antes de aplicar as migrações.
 
 ### Emitir e ativar licenças

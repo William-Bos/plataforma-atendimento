@@ -41,7 +41,7 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [x] Base de conhecimento com FAQ, documentos TXT/Markdown e páginas HTTPS de origens autorizadas. A busca textual usa português, e o trabalhador pode indexar vetores no pgvector com um provedor de embeddings configurado.
 - [ ] Validar a busca semântica com o modelo e o conteúdo da instalação real.
 - [x] Orientações por palavras-chave, com rascunho e versão publicada independentes. O teste do assistente pode usar o rascunho e exibe fontes e quantidade de orientações aplicadas.
-- [ ] Memória de respostas aprovadas (👍/👎), perguntas pendentes, aprender com a equipe, memória do cliente
+- [x] Revisão de respostas da IA (👍/👎) e da equipe, perguntas sem fonte, reaproveitamento de respostas aprovadas e memória individual do contato.
 - [ ] Copiloto do atendente (resumo e rascunho), roteamento de modelos, desempenho da IA
 - [x] Licença Ed25519 offline por instalação, prazo e edição. Painel permite ativar e renovar. A gestão conserva acesso à consulta com licença pendente ou vencida.
 - [x] Backup diário no perfil de produção com retenção local. Um backup gerado em Docker foi restaurado em outro banco e o conteúdo foi conferido.

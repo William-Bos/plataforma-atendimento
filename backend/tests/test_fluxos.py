@@ -294,8 +294,9 @@ def test_bloco_ia_passa_pergunta_e_encaminha_falta_de_fonte(cliente, gestor, mon
         **ANA, "texto": "promo", "fluxoId": fluxo,
     }).status_code == 403
 
-    def responder(banco, assistente_configurado, pergunta, *, rascunho, exigir_fontes):
+    def responder(banco, assistente_configurado, pergunta, *, rascunho, exigir_fontes, memoria_individual):
         assert assistente_configurado.id == assistente and rascunho and exigir_fontes
+        assert not memoria_individual
         if pergunta == "Quero saber sobre o envio":
             return assistentes.RespostaContextual("O envio leva três dias.", 20, 6, [], ["Envio"])
         raise assistentes.SemFontesIA("Sem fontes para a pergunta.")

@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from app.modelos import AssistenteIA, Conversa, EstadoConversa, EventoConversa, Fila, Fluxo, TipoCanal
 from app.relogio import agora
-from app.servicos import assistentes, ia
+from app.servicos import assistentes, ia, memoria_ia
 from app.servicos.horario import DIAS, dentro_do_horario
 
 MAX_PASSOS = 200  # trava contra loops sem fim em uma única rodada
@@ -430,20 +430,25 @@ class Motor:
             return "erro"
         codigo = dados.get("assistente_id")
         assistente = self.s.get(AssistenteIA, codigo) if type(codigo) is int else None
-        pergunta = self._texto(conversa, str(dados.get("pergunta") or "")).strip()
+        pergunta = self._texto(conversa, str(dados.get("pergunta") or "")).strip()[:6000]
         if assistente is None or not pergunta:
             return "erro"
         try:
             resposta = assistentes.responder(
-                self.s, assistente, pergunta[:6000], rascunho=rascunho, exigir_fontes=dados.get("exigir_fontes", True),
+                self.s, assistente, pergunta, rascunho=rascunho, exigir_fontes=dados.get("exigir_fontes", True),
+                memoria_individual="" if rascunho else conversa.contato.memoria_ia,
             )
         except assistentes.SemFontesIA:
+            if not rascunho:
+                memoria_ia.registrar_pendencia(self.s, assistente.id, pergunta)
             return "sem_contexto"
         except ia.ErroIA:
             return "erro"
-        self.a._enviar(conversa, resposta.texto, "ia")
-        self._evento(conversa, "ia_respondeu", assistente_id=assistente.id,
-                     tokens_entrada=resposta.tokens_entrada, tokens_saida=resposta.tokens_saida)
+        mensagem = self.a._enviar(conversa, resposta.texto, "ia")
+        self._evento(
+            conversa, "ia_respondeu", assistente_id=assistente.id, mensagem_id=mensagem.id,
+            tokens_entrada=resposta.tokens_entrada, tokens_saida=resposta.tokens_saida,
+        )
         return "ok"
 
     def _loop(self, conversa: Conversa, grafo: dict, no: dict) -> str | None:

@@ -185,6 +185,7 @@ class Contato(Base):
     nome: Mapped[str] = mapped_column(String(120))
     email: Mapped[str | None] = mapped_column(String(200))
     observacoes: Mapped[str] = mapped_column(Text, default="")
+    memoria_ia: Mapped[str] = mapped_column(Text, default="")
     etiquetas: Mapped[list[str]] = mapped_column(JSON, default=list)
     campos: Mapped[dict] = mapped_column(JSON, default=dict)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
@@ -261,6 +262,21 @@ class Mensagem(Base):
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
     usuario: Mapped[Usuario | None] = relationship()
+
+
+class AprendizadoIA(Base):
+    __tablename__ = "aprendizado_ia"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    assistente_id: Mapped[int] = mapped_column(ForeignKey("assistente_ia.id", ondelete="CASCADE"))
+    mensagem_id: Mapped[int | None] = mapped_column(ForeignKey("mensagem.id", ondelete="SET NULL"), unique=True)
+    pergunta: Mapped[str] = mapped_column(Text)
+    chave_pergunta: Mapped[str] = mapped_column(String(64))
+    resposta: Mapped[str] = mapped_column(Text)
+    origem: Mapped[str] = mapped_column(String(20))
+    parecer: Mapped[str | None] = mapped_column(String(20))
+    estado: Mapped[str] = mapped_column(String(20))
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 
 class EventoConversa(Base):
