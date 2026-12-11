@@ -33,6 +33,16 @@ sudo ./instalar.sh atendimento.suaempresa.com.br
 
 O script instala o Docker se faltar, gera senhas, sobe tudo e liga o HTTPS automático.
 
+### Ativar a edição Conecta
+
+Na VPS, execute `sudo CONECTA=1 ./instalar.sh atendimento.suaempresa.com.br`. O instalador gera o token interno e ativa o serviço Conecta.
+
+Para teste local, adicione `CONECTA_TOKEN` ao `.env` com um valor aleatório (por exemplo, gerado por `openssl rand -hex 32`) e rode `docker compose --profile conecta up -d --build`.
+
+No painel do gestor, salve a lista em **Configurações → Modo teste** antes de parear um número comercial para teste. Em **Configurações → WhatsApp**, clique em **Conectar WhatsApp** e escaneie o QR Code pelo menu **Aparelhos conectados** no celular.
+
+Envie uma mensagem de texto de um número autorizado, veja a conversa no painel e responda por lá. Confirme que um número fora da lista é ignorado. Rode `docker compose --profile conecta restart conecta` e verifique se o painel volta a mostrar **Conectado** com a sessão existente. A sessão fica no volume `sessao_conecta`.
+
 ## Telas
 
 | | |

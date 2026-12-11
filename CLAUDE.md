@@ -21,13 +21,14 @@ Dono: William (escreve em português informal; responder em português, frases s
 ## Regras de código
 - Código, mensagens e telas em português. Sem selos de "demonstração" nas telas. Nada da empresa onde William trabalha
 - Nada de nicho no código: nome, cores, horário, filas e mensagens vêm da tabela `empresa` e do painel; modelos prontos em `servicos/modelos_prontos.py`
-- WhatsApp atrás da interface `CanalWhatsApp` (`canais/base.py`); `SIMULADO` é o canal de teste do painel
+- Compartilhar a mesma interface e os mesmos componentes visuais entre clientes e edições. Usar configurações para personalização por empresa.
+- `SIMULADO` é o canal de teste do painel. Na Conecta, `canais/conecta.py` consome a fila de saída do atendimento e o serviço `conecta/` mantém a sessão do Baileys.
 - Toda mudança de estado da conversa passa por `Atendimento._mudar_estado` (valida com `validar_transicao`, grava `EventoConversa`, limpa campos de fluxo)
 - Avisos de tempo real só saem depois do commit (`Atendimento.confirmar`)
 - Relógio único em `app/relogio.py` (testes usam `RelogioFalso`)
 
 ## Atendimento
-- Estados: BOT → FILA (contato escolhe o setor) → HUMANO (distribuída ou assumida) → BOT (devolver) · qualquer ativo → ENCERRADA. Cliente que volta abre conversa nova (índice único parcial: uma aberta por contato)
+- Estados: BOT → FILA (contato escolhe o setor) → HUMANO (distribuída ou assumida) → BOT (devolver) · qualquer ativo → ENCERRADA. Cliente que volta abre conversa nova (índice único parcial: uma aberta por contato e canal)
 - Distribuição (`Atendimento.distribuir`): `pg_advisory_xact_lock` por fila; só ONLINE, membro da fila e abaixo do limite; menor carga, depois quem recebeu há mais tempo. Roda ao entrar na fila, ao ficar ONLINE, ao liberar conversa e ao salvar a fila
 - Na FILA o bot avisa a posição no máximo a cada 5 min. Fora do horário manda `mensagem_fora_horario`
 - Transferir para fila volta para FILA; para pessoa atribui direto. Notas internas são mensagens `NOTA` (o contato nunca recebe)
@@ -62,7 +63,8 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 - Fase 1 (feita): instalação guiada, filas/distribuição, caixa em tempo real, equipe, marca, simulador, Docker + instalar.sh
 - Fase 3 parcial (feita): motor de automações, API e editor visual (testar rascunho no simulador)
 - Fase 2 (feito): modo teste por lista de números (`Empresa.modo_teste`, `numeros_teste`, rota `/api/empresa/modo-teste`, só gestão)
-- Fase 2 (falta): edição Conecta (serviço Node/Baileys com QR, reconexão, alerta, digitando/intervalo); Redis + worker; IAs configuráveis (provedor Groq/OpenAI-compatível/Ollama, base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho); licença Ed25519 offline; backup diário
+- Fase 2 (feito no código): Conecta com QR Code, sessão persistente, reconexão e troca de texto ligada ao atendimento existente. O pareamento com celular e a troca de mensagens reais ainda precisam ser validados. Ver `README.md` para ativação.
+- Fase 2 (falta): alerta de queda no atendimento, digitando e intervalo na Conecta; Redis + worker; IAs configuráveis (provedor Groq/OpenAI-compatível/Ollama, base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho); licença Ed25519 offline; backup diário
 - Fase 3 (falta): bloco "Responder com IA"; edição Oficial (webhook Cloud API, envio, templates, configuração do número; túnel Cloudflare para testar local)
 - Fase 4: campanhas/importação, bloco de agenda, webhooks de saída/API/n8n, relatórios, botão de atualizar, modo multiempresa
-- Em aberto com William: nome do produto e das edições, começar pela Conecta (recomendado), licença mensal x vitalícia, chip de teste, conta Meta Business, chave Groq, cláusula de risco de banimento no contrato
+- Em aberto com William: nome do produto e das edições, licença mensal x vitalícia, chip de teste, conta Meta Business, chave Groq, cláusula de risco de banimento no contrato

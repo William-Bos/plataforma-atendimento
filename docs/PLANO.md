@@ -10,6 +10,8 @@ Plataforma de atendimento no WhatsApp com IA, filas de atendentes e automações
 
 O cliente paga a própria IA (chave Groq/OpenAI dele; Ollama local opcional). Preço sugerido: implantação R$ 1.200 a 2.200 + licença mensal R$ 149 a 249.
 
+Todos os clientes usam a mesma base de código, o mesmo painel e os mesmos componentes visuais. Marca, equipe, filas, horários e automações são configurações da instalação. As edições compartilham o atendimento e variam na conexão e nos recursos do canal de WhatsApp.
+
 ## Decisões do William
 - Do zero, sem reaproveitar o repositório `atendente-whatsapp-ia`.
 - Produto vendável desde o começo, instalado no cliente.
@@ -27,7 +29,9 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 
 ### Fase 2: Conecta + IA + licença
 - [x] Modo teste: lista de números que a plataforma atende (os outros são ignorados). Configurações > Modo teste; `Atendimento.pode_receber`; o simulador ignora o modo teste
-- [ ] Canal Conecta: serviço Node.js com Baileys (QR Code, reconexão, alerta de queda, "digitando…" e intervalo)
+- [x] Primeira entrega da Conecta no código: painel de pareamento, sessão persistente, reconexão, entrada e saída de texto pelo atendimento existente, fila de saída persistente e deduplicação de entrada. Geração do QR Code confirmada em Docker.
+- [ ] Validar com um celular real: ler o QR Code, trocar mensagens com número liberado, conferir que outro número é ignorado e repetir após reiniciar o serviço.
+- [ ] Completar a Conecta: alerta de queda no painel de atendimento, "digitando…" e intervalo configurável.
 - [ ] Redis e trabalhador de tarefas (hoje as esperas das automações rodam num laço dentro da API)
 - [ ] Assistentes de IA: prompt, tom, modelo, chave por empresa (`ProvedorIA`: Groq, OpenAI compatível, Ollama)
 - [ ] Base de conhecimento (FAQ, documentos, site) com busca em português + pgvector
@@ -52,7 +56,9 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [ ] Botão de atualizar (imagens Docker) e modo multiempresa para agências
 
 ## Pendências do William
-Nome do produto e das edições · começar pela Conecta (recomendado) · mensalidade ou licença vitalícia · chip/número de teste · conta Meta Business (fase 3) · chave da Groq · contrato com aviso de risco de banimento.
+Nome do produto e das edições · mensalidade ou licença vitalícia · chip/número de teste · conta Meta Business (fase 3) · chave da Groq · contrato com aviso de risco de banimento.
 
 ## Como testar o que já existe
 `docker compose up --build` e abrir http://localhost:8080 (no PC do William: porta 8090). Primeira tela = configuração. "Testar como cliente" simula o WhatsApp.
+
+Para habilitar a Conecta, siga [Ativar a edição Conecta](../README.md#ativar-a-edição-conecta).

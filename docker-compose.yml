@@ -20,6 +20,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://plataforma:${SENHA_BANCO:-troque-esta-senha}@banco:5432/plataforma
       ORIGENS_CORS: https://${DOMINIO:-localhost}
+      CONECTA_URL: http://conecta:3000
+      CONECTA_TOKEN: ${CONECTA_TOKEN:-}
     depends_on:
       banco:
         condition: service_healthy
@@ -30,6 +32,15 @@ services:
     depends_on: [api]
     ports:
       - "${PORTA_PAINEL:-8080}:80"
+
+  conecta:
+    build: ./conecta
+    profiles: [conecta]
+    restart: unless-stopped
+    environment:
+      CONECTA_TOKEN: ${CONECTA_TOKEN:-}
+    volumes:
+      - sessao_conecta:/sessao
 
   https:
     image: caddy:2-alpine
@@ -44,3 +55,4 @@ services:
 volumes:
   dados_banco:
   dados_caddy:
+  sessao_conecta:

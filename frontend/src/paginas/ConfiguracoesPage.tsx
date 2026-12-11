@@ -94,8 +94,59 @@ export default function ConfiguracoesPage() {
         </div>
       </form>
       <ModoTeste />
+      <WhatsApp />
       <RespostasRapidas />
     </div>
+  );
+}
+
+const ESTADOS_WHATSAPP: Record<string, string> = {
+  desconectado: "Desconectado",
+  aguardando_qr: "Aguardando leitura do QR Code",
+  conectado: "Conectado",
+  conectando: "Conectando…",
+  reconectando: "Reconectando…",
+  fora_do_ar: "Serviço indisponível",
+  numero_diferente: "Use o número já vinculado a esta instalação.",
+};
+
+type EstadoWhatsApp = { estado: string; conta?: string; qr?: string };
+
+function WhatsApp() {
+  const cliente = useQueryClient();
+  const { data, error } = useQuery({
+    queryKey: ["whatsapp"],
+    queryFn: () => api<EstadoWhatsApp>("/conecta/estado"),
+    refetchInterval: (consulta) => consulta.state.data?.estado === "indisponivel" ? false : 3000,
+  });
+  const parear = useMutation({
+    mutationFn: () => api<EstadoWhatsApp>("/conecta/parear", { metodo: "POST" }),
+    onSuccess: (estado) => cliente.setQueryData(["whatsapp"], estado),
+  });
+  if (data?.estado === "indisponivel" || (!data && !error)) return null;
+  const podeParear = data?.estado === "desconectado" || data?.estado === "numero_diferente";
+
+  return (
+    <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
+      <div>
+        <h2 className="font-semibold">WhatsApp</h2>
+        <p className="text-sm text-stone-500" role="status">
+          {data && ESTADOS_WHATSAPP[data.estado]} {data?.conta && `(+${data.conta})`}
+        </p>
+      </div>
+      {podeParear && (
+        <button className="botao" onClick={() => parear.mutate()} disabled={parear.isPending}>
+          Conectar WhatsApp
+        </button>
+      )}
+      {data?.qr && (
+        <div className="space-y-2">
+          <p className="text-sm text-stone-600">No celular, abra Aparelhos conectados → Conectar um aparelho e leia o código.</p>
+          <img className="h-56 w-56" src={data.qr} alt="QR Code para conectar o WhatsApp" />
+        </div>
+      )}
+      {(parear.error || error) && <p className="text-sm text-red-600">{(parear.error || error)?.message}</p>}
+    </section>
   );
 }
 

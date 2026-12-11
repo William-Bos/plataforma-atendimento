@@ -1,14 +1,16 @@
 import asyncio
 import contextlib
 
+import httpx
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.canais.conecta import enviar_pendentes
 from app.config import configuracao
 from app.db import FabricaSessao
 from app.dependencias import usuario_pelo_token
-from app.rotas import acesso, cadastros, conversas, equipe, fluxos, simulador
+from app.rotas import acesso, cadastros, conecta, conversas, equipe, fluxos, simulador
 from app.servicos import fluxos as motor_fluxos
 from app.servicos.atendimento import Atendimento, ErroAtendimento
 from app.tempo_real import central
@@ -27,18 +29,31 @@ async def _laco_de_esperas() -> None:
             await asyncio.to_thread(_retomar_esperas)
 
 
+async def _laco_de_envios() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(enviar_pendentes)
+        except httpx.HTTPError:
+            await asyncio.sleep(5)
+        await asyncio.sleep(1)
+
+
 @contextlib.asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
     tarefa = asyncio.create_task(_laco_de_esperas())
-    yield
-    tarefa.cancel()
+    envios = asyncio.create_task(_laco_de_envios())
+    try:
+        yield
+    finally:
+        tarefa.cancel()
+        envios.cancel()
 
 
 app = FastAPI(title="Plataforma de atendimento", version="0.1.0", lifespan=ciclo_de_vida)
 app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
-for modulo in (acesso, equipe, conversas, cadastros, fluxos, simulador):
+for modulo in (acesso, equipe, conversas, cadastros, fluxos, simulador, conecta):
     app.include_router(modulo.rotas)
 
 

@@ -91,7 +91,10 @@ class Atendimento:
     def _enviar(self, conversa: Conversa, texto: str, origem: str, usuario: Usuario | None = None,
                 opcoes: list[dict] | None = None) -> Mensagem:
         msg = self._registrar(conversa, TipoMensagem.SAIDA, texto, origem, usuario, opcoes)
-        canal_para(conversa.canal).enviar(conversa.canal, conversa.contato.telefone, texto, opcoes)
+        if conversa.canal.tipo == TipoCanal.CONECTA:
+            msg.envio_pendente = True
+        else:
+            canal_para(conversa.canal).enviar(conversa.canal, conversa.contato.telefone, texto, opcoes)
         return msg
 
     def _sistema(self, conversa: Conversa, texto: str) -> None:
@@ -132,16 +135,23 @@ class Atendimento:
         return any(mesmo_numero(telefone, n) for n in empresa.numeros_teste or [])
 
     def receber(self, canal: Canal, telefone: str, nome: str, texto: str,
-                fluxo_teste: Fluxo | None = None) -> Conversa | None:
+                fluxo_teste: Fluxo | None = None, *, id_externo: str | None = None) -> Conversa | None:
         if not self.pode_receber(canal, telefone):
             return None
-        contato =self.s.scalar(select(Contato).where(Contato.telefone == telefone))
+        self.s.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended("contato:" + telefone, 0)))
+        )
+        if id_externo and self.s.scalar(select(Mensagem.id).where(Mensagem.id_externo == id_externo)):
+            return None
+        contato = self.s.scalar(select(Contato).where(Contato.telefone == telefone))
         if contato is None:
             contato = Contato(telefone=telefone, nome=nome or telefone, criado_em=agora())
             self.s.add(contato)
             self.s.flush()
         conversa = self.s.scalar(
-            select(Conversa).where(Conversa.contato_id == contato.id, Conversa.estado != E.ENCERRADA)
+            select(Conversa).where(
+                Conversa.contato_id == contato.id, Conversa.canal_id == canal.id, Conversa.estado != E.ENCERRADA
+            )
             .with_for_update()
         )
         nova = conversa is None
@@ -151,7 +161,7 @@ class Atendimento:
             self.s.flush()
             self.s.refresh(conversa)
             self._avisar("conversa", conversa)
-        self._registrar(conversa, TipoMensagem.ENTRADA, texto, "contato")
+        self._registrar(conversa, TipoMensagem.ENTRADA, texto, "contato").id_externo = id_externo
 
         estado = E(conversa.estado)
         if estado == E.BOT:
@@ -187,8 +197,8 @@ class Atendimento:
 
     def reiniciar_simulacao(self, telefone: str) -> None:
         """Fecha, sem avisar o contato, a conversa aberta de um número do simulador."""
-        conversa = self.s.scalar(select(Conversa).join(Contato).where(
-            Contato.telefone == telefone, Conversa.estado != E.ENCERRADA))
+        conversa = self.s.scalar(select(Conversa).join(Contato).join(Canal).where(
+            Contato.telefone == telefone, Canal.tipo == TipoCanal.SIMULADO, Conversa.estado != E.ENCERRADA))
         if conversa is not None:
             anterior = conversa.atendente_id
             self._mudar_estado(conversa, E.ENCERRADA, "reiniciada_no_simulador")

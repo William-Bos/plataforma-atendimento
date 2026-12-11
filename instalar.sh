@@ -23,7 +23,14 @@ PORTA_PAINEL=127.0.0.1:8080
 CONF
 fi
 
-docker compose --profile producao up -d --build
+PERFIS=(--profile producao)
+if [ "${CONECTA:-0}" = "1" ]; then
+  if ! grep -q '^CONECTA_TOKEN=.' .env; then
+    printf '\nCONECTA_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+  fi
+  PERFIS+=(--profile conecta)
+fi
+docker compose "${PERFIS[@]}" up -d --build
 echo
 echo "Pronto. Aponte o DNS de $DOMINIO para o IP desta VPS e abra https://$DOMINIO"
 echo "No primeiro acesso, o painel pede os dados da empresa e do primeiro gestor."

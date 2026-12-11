@@ -157,9 +157,10 @@ class Fluxo(Base):
 
 class Conversa(Base):
     __tablename__ = "conversa"
-    # no máximo uma conversa aberta por contato
+    # No máximo uma conversa aberta por contato em cada canal.
     __table_args__ = (
-        Index("uq_conversa_aberta", "contato_id", unique=True, postgresql_where=text("estado <> 'ENCERRADA'")),
+        Index("uq_conversa_aberta", "contato_id", "canal_id", unique=True,
+              postgresql_where=text("estado <> 'ENCERRADA'")),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -198,6 +199,8 @@ class Mensagem(Base):
     origem: Mapped[str] = mapped_column(String(20))
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     opcoes: Mapped[list | None] = mapped_column(JSON)
+    id_externo: Mapped[str | None] = mapped_column(String(220), unique=True)
+    envio_pendente: Mapped[bool | None] = mapped_column(Boolean, index=True)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
     usuario: Mapped[Usuario | None] = relationship()

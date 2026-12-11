@@ -9,6 +9,8 @@ class Configuracao(BaseSettings):
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/plataforma"
     horas_sessao: int = 12
     origens_cors: str = "http://localhost:5173,http://localhost:8080"
+    conecta_url: str = ""
+    conecta_token: str = ""
 
 
 @lru_cache

@@ -33,8 +33,9 @@ def reiniciar(dados: ReinicioSimulador, banco: Banco, _: Logado) -> None:
 def mensagens_do_cliente(telefone: str, banco: Banco, _: Logado) -> list[MensagemSaida]:
     """O que aparece no celular do cliente: só entrada e saída, nunca notas internas."""
     consulta = (
-        select(Mensagem).join(Conversa).join(Contato)
-        .where(Contato.telefone == telefone, Mensagem.tipo.in_([TipoMensagem.ENTRADA, TipoMensagem.SAIDA]))
+        select(Mensagem).join(Conversa).join(Contato).join(Canal)
+        .where(Contato.telefone == telefone, Canal.tipo == TipoCanal.SIMULADO,
+               Mensagem.tipo.in_([TipoMensagem.ENTRADA, TipoMensagem.SAIDA]))
         .order_by(Mensagem.id).limit(300)
     )
     return [MensagemSaida.model_validate(m).model_copy(update={"autor": m.usuario.nome if m.usuario else None})
