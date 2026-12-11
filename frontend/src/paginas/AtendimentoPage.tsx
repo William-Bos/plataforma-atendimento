@@ -214,7 +214,8 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
 
 const STATUS_ENTREGA: Record<string, string> = {
   processando: "Enviando", enviada: "Enviada", entregue: "Entregue", lida: "Lida",
-  falhou: "Falha no envio", indeterminada: "Entrega ainda não confirmada", bloqueada: "Bloqueada pelo modo teste",
+  falhou: "Falha no envio", indeterminada: "Entrega ainda não confirmada", bloqueada: "Envio bloqueado",
+  cancelada: "Envio cancelado",
 };
 
 function Balao({ m, conversaId }: { m: Mensagem; conversaId?: number }) {

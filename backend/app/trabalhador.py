@@ -8,6 +8,7 @@ import httpx
 from app.canais import oficial
 from app.canais.conecta import enviar_pendentes
 from app.db import FabricaSessao
+from app.servicos import campanhas
 from app.servicos.atendimento import Atendimento
 from app.servicos.conhecimento import indexar_pendentes
 from app.servicos.fluxos import retomar_esperas
@@ -45,6 +46,11 @@ def _entregar_webhook() -> None:
         entregar_webhook()
 
 
+def _programar_campanhas() -> None:
+    if operacao_liberada() and campanhas.avancar():
+        avisar({"tipo": "conversa"})
+
+
 async def _repetir(nome, executar, intervalo) -> None:
     while True:
         try:
@@ -64,6 +70,7 @@ async def executar_tarefas() -> None:
         grupo.create_task(_repetir("despachar mensagens oficiais", _enviar_oficial, 1))
         grupo.create_task(_repetir("indexar conhecimento", _indexar_pendentes, 5))
         grupo.create_task(_repetir("entregar webhook", _entregar_webhook, 2))
+        grupo.create_task(_repetir("programar campanhas", _programar_campanhas, 1))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import AgendaPage from "./paginas/AgendaPage";
 import AutomacoesPage from "./paginas/AutomacoesPage";
 import EditorFluxoPage from "./paginas/EditorFluxoPage";
 import AtendimentoPage from "./paginas/AtendimentoPage";
+import CampanhasPage from "./paginas/CampanhasPage";
 import ConfiguracoesPage from "./paginas/ConfiguracoesPage";
 import ContatosPage from "./paginas/ContatosPage";
 import EquipePage from "./paginas/EquipePage";
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="automacoes/:id" element={<EditorFluxoPage />} />
         <Route path="contatos" element={<ContatosPage />} />
         <Route path="agenda" element={<AgendaPage />} />
+        <Route path="campanhas" element={<CampanhasPage />} />
         <Route path="relatorios" element={<RelatoriosPage />} />
         <Route path="equipe" element={<EquipePage />} />
         <Route path="configuracoes" element={<ConfiguracoesPage />} />

@@ -11,6 +11,7 @@ const CAMINHOS = {
   automacoes: "M13 2 4 14h7l-1 8 9-12h-7l1-8Z",
   agenda: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2",
   relatorios: "M4 4v16h16M8 16v-4m5 4V8m5 8V5",
+  campanhas: "M4 10v4h4l11 5V5L8 10H4Zm4 4 2 6h3",
   nota: "M5 4h14v12l-4 4H5V4Zm10 16v-4h4",
 } as const;
 

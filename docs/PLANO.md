@@ -56,7 +56,8 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [ ] Validar a Oficial com um número de teste da Meta e um domínio público de homologação.
 
 ### Fase 4: campanhas, agenda e relatórios
-- [ ] Campanhas e importação de planilha (Conecta com limite/intervalo; Oficial só com modelos aprovados)
+- [x] Campanhas com importação de CSV, prévia, consentimento, descadastro, modo teste, intervalo e controle de início, pausa e cancelamento. Na Oficial são usados modelos de texto aprovados sem parâmetros.
+- [ ] Aceite de uma campanha real com destinatários de teste após homologar os canais.
 - [x] Agenda de horários com disponibilidade, bloco de automação, reagendamento e cancelamento. O simulador não ocupa vagas reais.
 - [x] Webhooks de saída assinados com histórico e tentativas. API própria com chaves revogáveis e escopos de leitura e etiquetas. Integração HTTP com n8n documentada.
 - [ ] Aceite com uma instância real do n8n.

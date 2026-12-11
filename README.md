@@ -101,6 +101,12 @@ Depois, consulte no banco de restauração uma conversa, um fluxo e a configura�
 
 A gestão abre horários na tela **Agenda** no fuso da empresa. Use o bloco **Agenda** em uma automação para mostrar vagas ao contato e conecte os caminhos de confirmação e indisponibilidade. No caminho de confirmação, as variáveis `{{agenda_horario}}` e `{{agenda_id}}` identificam a escolha. O gestor pode reagendar ou cancelar reservas no painel.
 
+### Preparar campanhas
+
+Use um CSV em UTF-8 com as colunas `telefone,nome,consentimento,origem`. Informe o DDI e registre a origem da autorização de cada contato. A prévia separa os inválidos, duplicados, sem consentimento e os que podem receber no momento. Salve o rascunho e só inicie depois de conferir canal, texto e público. No teste real, ligue o modo teste e use os números já autorizados.
+
+A Conecta envia texto e inclui instrução de descadastro. A Oficial usa modelos de texto aprovados sem parâmetros. Em ambas, contatos que responderem **SAIR** ou **PARAR MENSAGENS** ficam fora dos próximos envios. A pausa ou o cancelamento interrompe os envios ainda na fila. Um despacho em andamento pode terminar.
+
 ### Consultar relatórios
 
 Selecione o período no fuso da empresa. A primeira resposta considera o tempo entre a primeira mensagem recebida e a primeira resposta da equipe. Um encerramento com IA conta quando a conversa teve resposta automática da IA e nenhuma passagem pelo atendimento humano. As conversas do simulador ficam fora desses indicadores.

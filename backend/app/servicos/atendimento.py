@@ -147,6 +147,13 @@ class Atendimento:
 
     def receber(self, canal: Canal, telefone: str, nome: str, texto: str,
                 fluxo_teste: Fluxo | None = None, *, id_externo: str | None = None) -> Conversa | None:
+        if canal.tipo != TipoCanal.SIMULADO and texto.strip().casefold() in {"sair", "parar mensagens"}:
+            self.s.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("contato:" + telefone, 0))))
+            contato = self.s.scalar(select(Contato).where(Contato.telefone == telefone))
+            if contato is not None:
+                contato.marketing_bloqueado = True
+                self.confirmar()
+            return None
         if not self.pode_receber(canal, telefone):
             return None
         self.s.execute(
@@ -172,11 +179,14 @@ class Atendimento:
             self.s.flush()
             self.s.refresh(conversa)
             self._avisar("conversa", conversa)
+        primeira_entrada = nova or self.s.scalar(select(Mensagem.id).where(
+            Mensagem.conversa_id == conversa.id, Mensagem.tipo == TipoMensagem.ENTRADA,
+        ).limit(1)) is None
         self._registrar(conversa, TipoMensagem.ENTRADA, texto, "contato").id_externo = id_externo
 
         estado = E(conversa.estado)
         if estado == E.BOT:
-            self._bot(conversa, texto, nova, fluxo_teste)
+            self._bot(conversa, texto, primeira_entrada, fluxo_teste)
         elif estado == E.FILA:
             self._avisar_posicao(conversa)
         else:

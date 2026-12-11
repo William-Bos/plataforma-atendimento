@@ -188,6 +188,7 @@ class Contato(Base):
     email: Mapped[str | None] = mapped_column(String(200))
     observacoes: Mapped[str] = mapped_column(Text, default="")
     memoria_ia: Mapped[str] = mapped_column(Text, default="")
+    marketing_bloqueado: Mapped[bool] = mapped_column(Boolean, default=False)
     etiquetas: Mapped[list[str]] = mapped_column(JSON, default=list)
     campos: Mapped[dict] = mapped_column(JSON, default=dict)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
@@ -269,6 +270,31 @@ class Mensagem(Base):
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
     usuario: Mapped[Usuario | None] = relationship()
+
+
+class Campanha(Base):
+    __tablename__ = "campanha"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(100))
+    canal_id: Mapped[int] = mapped_column(ForeignKey("canal.id"))
+    texto: Mapped[str] = mapped_column(Text)
+    modelo: Mapped[dict | None] = mapped_column(JSON)
+    estado: Mapped[str] = mapped_column(String(20))
+    intervalo: Mapped[int] = mapped_column(Integer)
+    proximo_envio: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class DestinoCampanha(Base):
+    __tablename__ = "destino_campanha"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campanha_id: Mapped[int] = mapped_column(ForeignKey("campanha.id", ondelete="CASCADE"))
+    telefone: Mapped[str] = mapped_column(String(20))
+    nome: Mapped[str] = mapped_column(String(120))
+    origem_consentimento: Mapped[str] = mapped_column(String(240))
+    estado: Mapped[str] = mapped_column(String(20), default="pendente")
+    mensagem_id: Mapped[int | None] = mapped_column(ForeignKey("mensagem.id", ondelete="SET NULL"), unique=True)
 
 
 class Integracao(Base):
