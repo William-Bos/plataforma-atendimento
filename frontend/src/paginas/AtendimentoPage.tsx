@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import Avatar from "../componentes/Avatar";
 import Confirmado from "../componentes/Confirmado";
 import CopilotoIA from "../componentes/CopilotoIA";
+import { AbasDeslizantes } from "../componentes/Deslizante";
 import Elastico from "../componentes/Elastico";
 import Icone from "../componentes/Icone";
 import IconeTroca from "../componentes/IconeTroca";
@@ -82,20 +83,20 @@ export default function AtendimentoPage() {
               <input className="flex-1 bg-transparent outline-none" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
             {caixa !== "encerradas" && (
-              <div role="tablist" className="flex gap-1 rounded-lg bg-stone-100 p-1">
-                {CAIXAS.filter((c) => c.id !== "encerradas" && (c.id !== "bot" || pode("conversas_todas"))).map((c) => (
-                  <button
-                    key={c.id}
-                    role="tab"
-                    aria-selected={caixa === c.id}
-                    onClick={() => setCaixa(c.id)}
-                    className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${caixa === c.id ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
-                  >
-                    {c.nome}
-                    {c.id === "fila" && naFila > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-800">{naFila}</span>}
-                  </button>
-                ))}
-              </div>
+              <AbasDeslizantes
+                rotulo="Caixas de conversa"
+                valor={caixa}
+                aoMudar={setCaixa}
+                opcoes={CAIXAS.filter((c) => c.id !== "encerradas" && (c.id !== "bot" || pode("conversas_todas"))).map((c) => ({
+                  id: c.id,
+                  rotulo: (
+                    <>
+                      {c.nome}
+                      {c.id === "fila" && naFila > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-800">{naFila}</span>}
+                    </>
+                  ),
+                }))}
+              />
             )}
           </div>
           <Elastico principal={false} className="flex-1 overflow-auto">

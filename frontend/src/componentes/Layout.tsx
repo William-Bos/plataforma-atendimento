@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { usePode, type Permissao } from "../lib/permissoes";
 import { api } from "../lib/api";
@@ -9,6 +9,7 @@ import { aplicarTema, escuroAtivo } from "../lib/tema";
 import type { Conversa, Presenca, Usuario } from "../lib/tipos";
 import Avatar from "./Avatar";
 import AvisoSessao from "./AvisoSessao";
+import { medirItem } from "./Deslizante";
 import Elastico from "./Elastico";
 import Icone, { type NomeIcone } from "./Icone";
 import IconeTroca from "./IconeTroca";
@@ -27,6 +28,18 @@ export default function Layout() {
   const pode = usePode();
   const { pathname } = useLocation();
   const [escuro, setEscuro] = useState(escuroAtivo());
+  const navRef = useRef<HTMLElement>(null);
+  const [ativo, setAtivo] = useState<{ y: number; altura: number } | null>(null);
+  const [sobre, setSobre] = useState<{ y: number; altura: number } | null>(null);
+  useLayoutEffect(() => {
+    const medir = () => {
+      const m = medirItem(navRef.current?.querySelector(".item-menu.ativo"), navRef.current);
+      setAtivo((antes) => (m && antes && m.y === antes.y && m.altura === antes.altura ? antes : m));
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  });
   const trocarTema = () => {
     aplicarTema(escuro ? "claro" : "escuro");
     setEscuro(!escuro);
@@ -80,7 +93,23 @@ export default function Layout() {
             {!empresa?.logoUrl && pode("configuracoes") && <span className="block truncate text-xs text-stone-400">Adicionar logo</span>}
           </span>
         </NavLink>
-        <nav className="flex-1 space-y-1 px-3">
+        {/* Dois indicadores que deslizam entre os itens: o do item aberto e o do mouse (movimento, não só troca de cor). */}
+        <nav
+          ref={navRef}
+          className="relative flex-1 space-y-1 px-3"
+          onMouseOver={(e) => {
+            const item = (e.target as HTMLElement).closest(".item-menu");
+            const medida = medirItem(item, navRef.current);
+            if (medida) setSobre(medida);
+          }}
+          onMouseLeave={() => setSobre(null)}
+        >
+          {ativo && <span aria-hidden="true" className="indicador-menu absolute right-3 left-3 rounded-lg bg-marca/10" style={{ height: ativo.altura, transform: `translateY(${ativo.y}px)` }} />}
+          <span
+            aria-hidden="true"
+            className="indicador-menu indicador-sobre absolute right-3 left-3 rounded-lg bg-stone-900/[0.05]"
+            style={{ height: (sobre ?? ativo)?.altura ?? 0, transform: `translateY(${(sobre ?? ativo)?.y ?? 0}px)`, opacity: sobre ? 1 : 0 }}
+          />
           {itens
             .filter((i) => !i.precisa || [i.precisa].flat().some((p) => pode(p)))
             .map((i) => (
@@ -89,7 +118,7 @@ export default function Layout() {
                 to={i.para}
                 end={i.para === "/"}
                 className={({ isActive }) =>
-                  `item-menu flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${(i.ativoSe ? i.ativoSe(pathname) : isActive) ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-marca/[0.07] hover:text-stone-900"}`
+                  `item-menu relative z-10 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${(i.ativoSe ? i.ativoSe(pathname) : isActive) ? "ativo font-medium text-marca" : "text-stone-600 hover:text-stone-900"}`
                 }
               >
                 <Icone nome={i.icone} />
