@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Esqueleto from "../componentes/Esqueleto";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navigate, NavLink, useParams } from "react-router-dom";
+import Icone, { type NomeIcone } from "../componentes/Icone";
 import AprendizadoIA from "../componentes/AprendizadoIA";
 import AssistentesIA from "../componentes/AssistentesIA";
 import BaseConhecimento from "../componentes/BaseConhecimento";
@@ -8,16 +11,88 @@ import LicencaInstalacao from "../componentes/LicencaInstalacao";
 import WhatsAppOficial from "../componentes/WhatsAppOficial";
 import Confirmado from "../componentes/Confirmado";
 import { api } from "../lib/api";
-import { usePode } from "../lib/permissoes";
+import { usePode, type Permissao } from "../lib/permissoes";
 import type { Empresa, RespostaRapida } from "../lib/tipos";
 
 const DIAS: [string, string][] = [
   ["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"], ["dom", "Domingo"],
 ];
 
+type Secao = { id: string; nome: string; descricao: string; icone: NomeIcone; precisa: Permissao; grupo: string };
+
+/* Uma área por assunto, como nos painéis de atendimento conhecidos: Empresa, Canais, IA, Integrações. */
+const SECOES: Secao[] = [
+  { id: "empresa", nome: "Empresa", descricao: "Marca, horário e mensagens automáticas", icone: "ajustes", precisa: "configuracoes", grupo: "Geral" },
+  { id: "respostas", nome: "Respostas rápidas", descricao: "Textos prontos usados com /atalho", icone: "nota", precisa: "respostas_rapidas", grupo: "Geral" },
+  { id: "modo-teste", nome: "Modo teste", descricao: "Responder só a números liberados", icone: "cadeado", precisa: "configuracoes", grupo: "Geral" },
+  { id: "whatsapp", nome: "WhatsApp", descricao: "Conectar por QR Code ou pela API oficial", icone: "whatsapp", precisa: "canais", grupo: "Canais" },
+  { id: "integracoes", nome: "Integrações", descricao: "Chaves de API e webhooks (n8n)", icone: "plugue", precisa: "integracoes", grupo: "Canais" },
+  { id: "ia", nome: "Assistentes de IA", descricao: "Provedor, orientações e revisão das respostas", icone: "ia", precisa: "ia", grupo: "Inteligência artificial" },
+  { id: "conhecimento", nome: "Base de conhecimento", descricao: "FAQ, documentos e sites que a IA consulta", icone: "livro", precisa: "conhecimento", grupo: "Inteligência artificial" },
+  { id: "licenca", nome: "Licença", descricao: "Ativação e validade da instalação", icone: "chave", precisa: "canais", grupo: "Sistema" },
+];
+
 export default function ConfiguracoesPage() {
-  const cliente = useQueryClient();
   const pode = usePode();
+  const { secao } = useParams();
+  const disponiveis = SECOES.filter((s) => pode(s.precisa));
+  const atual = disponiveis.find((s) => s.id === secao);
+  if (!disponiveis.length) return <Navigate to="/" replace />;
+  if (!atual) return <Navigate to={`/configuracoes/${disponiveis[0].id}`} replace />;
+  const grupos = [...new Set(disponiveis.map((s) => s.grupo))];
+
+  return (
+    <div className="flex min-h-full">
+      <nav aria-label="Áreas de configuração" className="w-64 shrink-0 space-y-5 border-r border-stone-200 bg-white px-3 py-6">
+        <h1 className="px-3 text-lg font-semibold">Configurações</h1>
+        {grupos.map((grupo) => (
+          <div key={grupo} className="space-y-1">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wide text-stone-400">{grupo}</p>
+            {disponiveis.filter((s) => s.grupo === grupo).map((s) => (
+              <NavLink
+                key={s.id}
+                to={`/configuracoes/${s.id}`}
+                className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${isActive ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`}
+              >
+                <Icone nome={s.icone} className="h-4 w-4" />
+                {s.nome}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div key={atual.id} className="surgir min-w-0 flex-1">
+        <div className="mx-auto max-w-3xl space-y-6 p-8">
+          <div>
+            <h2 className="text-2xl font-semibold">{atual.nome}</h2>
+            <p className="text-sm text-stone-500">{atual.descricao}</p>
+          </div>
+          {atual.id === "empresa" && <DadosEmpresa />}
+          {atual.id === "respostas" && <RespostasRapidas />}
+          {atual.id === "modo-teste" && <ModoTeste />}
+          {atual.id === "whatsapp" && (
+            <>
+              <WhatsApp />
+              <WhatsAppOficial />
+            </>
+          )}
+          {atual.id === "integracoes" && <Integracoes />}
+          {atual.id === "ia" && (
+            <>
+              <AssistentesIA />
+              <AprendizadoIA />
+            </>
+          )}
+          {atual.id === "conhecimento" && <BaseConhecimento />}
+          {atual.id === "licenca" && <LicencaInstalacao />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DadosEmpresa() {
+  const cliente = useQueryClient();
   const { data: empresa } = useQuery({ queryKey: ["empresa"], queryFn: () => api<Empresa>("/empresa") });
   const [dados, setDados] = useState<Empresa | null>(null);
   useEffect(() => {
@@ -36,12 +111,6 @@ export default function ConfiguracoesPage() {
   const mudarDia = (dia: string, faixa: [string, string] | null) => setDados({ ...dados, horario: { ...dados.horario, [dia]: faixa } });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Configurações</h1>
-        <p className="text-sm text-stone-500">Marca, horário de atendimento e mensagens automáticas.</p>
-      </div>
-      {pode("configuracoes") && (
       <form onSubmit={enviar} className="space-y-6 rounded-xl border border-stone-200 bg-white p-6">
         <h2 className="font-semibold">Marca</h2>
         <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
@@ -110,21 +179,6 @@ export default function ConfiguracoesPage() {
           {salvar.error && <span className="text-sm text-red-600">{salvar.error.message}</span>}
         </div>
       </form>
-      )}
-      {pode("configuracoes") && <ModoTeste />}
-      {pode("canais") && (
-        <>
-          <LicencaInstalacao />
-          <WhatsApp />
-          <WhatsAppOficial />
-        </>
-      )}
-      {pode("ia") && <AssistentesIA />}
-      {pode("conhecimento") && <BaseConhecimento />}
-      {pode("ia") && <AprendizadoIA />}
-      {pode("canais") && <Integracoes />}
-      {pode("configuracoes") && <RespostasRapidas />}
-    </div>
   );
 }
 
@@ -151,25 +205,53 @@ function WhatsApp() {
     mutationFn: () => api<EstadoWhatsApp>("/conecta/parear", { metodo: "POST" }),
     onSuccess: (estado) => cliente.setQueryData(["whatsapp"], estado),
   });
-  if (data?.estado === "indisponivel" || (!data && !error)) return null;
+  if (!data && !error) return <Esqueleto rotulo="Carregando WhatsApp" />;
   const podeParear = data?.estado === "desconectado" || data?.estado === "numero_diferente";
+  const conectado = data?.estado === "conectado";
+  const cabecalho = (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <h3 className="font-semibold">WhatsApp por QR Code</h3>
+        <p className="text-sm text-stone-500">Usa o número que já está no celular, lendo um QR Code (edição Conecta).</p>
+      </div>
+      {data && data.estado !== "indisponivel" && (
+        <span role="status" className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${conectado ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+          {ESTADOS_WHATSAPP[data.estado] ?? data.estado} {data.conta && `· +${data.conta}`}
+        </span>
+      )}
+    </div>
+  );
+  if (data?.estado === "indisponivel") {
+    return (
+      <section className="space-y-3 rounded-xl border border-dashed border-stone-300 bg-white p-6">
+        {cabecalho}
+        <p className="text-sm text-stone-600">
+          O serviço de QR Code não está ligado nesta instalação. Ele é ativado ao instalar com <code>CONECTA=1</code> (veja o README).
+        </p>
+      </section>
+    );
+  }
 
   return (
-    <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
-      <div>
-        <h2 className="font-semibold">WhatsApp</h2>
-        <p className="text-sm text-stone-500" role="status">
-          {data && ESTADOS_WHATSAPP[data.estado]} {data?.conta && `(+${data.conta})`}
-        </p>
-      </div>
+    <section className="space-y-5 rounded-xl border border-stone-200 bg-white p-6">
+      {cabecalho}
+      {!conectado && (
+        <ol className="grid gap-3 text-sm sm:grid-cols-3">
+          {["Clique em Conectar WhatsApp", "No celular: Aparelhos conectados → Conectar um aparelho", "Leia o QR Code que aparece aqui"].map((passo, i) => (
+            <li key={passo} className="flex gap-3 rounded-lg bg-stone-50 p-3">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-marca text-xs font-semibold text-white">{i + 1}</span>
+              <span className="text-stone-600">{passo}</span>
+            </li>
+          ))}
+        </ol>
+      )}
       {podeParear && (
         <button className="botao" onClick={() => parear.mutate()} disabled={parear.isPending}>
-          Conectar WhatsApp
+          <Icone nome="whatsapp" className="h-4 w-4" /> Conectar WhatsApp
         </button>
       )}
       {data?.qr && (
-        <div className="space-y-2">
-          <p className="text-sm text-stone-600">No celular, abra Aparelhos conectados → Conectar um aparelho e leia o código.</p>
+        <div className="surgir inline-block rounded-2xl border border-stone-200 bg-white p-3">
           <img className="h-56 w-56" src={data.qr} alt="QR Code para conectar o WhatsApp" />
         </div>
       )}

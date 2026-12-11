@@ -5,7 +5,7 @@ from app.dependencias import Banco, Gestor, Logado, exige
 from app.esquemas import FilaEntrada, FilaSaida, PapelEntrada, PapelSaida, Presenca, UsuarioEntrada, UsuarioSaida
 from app.modelos import Conversa, EstadoConversa, Fila, Papel, SessaoLogin, Usuario
 from app.modelos import Presenca as PresencaEnum
-from app.permissoes import PERMISSOES
+from app.permissoes import GRUPOS, PERMISSOES
 from app.seguranca import gerar_hash_senha
 from app.servicos.atendimento import Atendimento
 
@@ -137,7 +137,7 @@ def _nao_achou():
 
 @rotas.get("/permissoes")
 def listar_permissoes(_: Equipe) -> list[dict]:
-    return [{"chave": k, "nome": n, "descricao": d} for k, (n, d) in PERMISSOES.items()]
+    return [{"chave": k, "nome": n, "descricao": d, "grupo": GRUPOS[k]} for k, (n, d) in PERMISSOES.items()]
 
 
 def _papel_saida(banco, papel: Papel) -> PapelSaida:

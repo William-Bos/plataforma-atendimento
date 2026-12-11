@@ -90,3 +90,49 @@ select.campo {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+/* ---- modo escuro ----
+   As telas usam a escala "stone" e fundos brancos. No escuro, a escala é invertida pelas variáveis do Tailwind,
+   e os fundos claros coloridos viram tons escuros. Assim todas as telas mudam sem repetir "dark:" em cada classe. */
+.dark {
+  color-scheme: dark;
+  color: #e7e5e4;
+  background: #0c0a09;
+  --color-stone-50: #1a1715;
+  --color-stone-100: #23201d;
+  --color-stone-200: #34302c;
+  --color-stone-300: #4a4540;
+  --color-stone-400: #8a837c;
+  --color-stone-500: #a8a29e;
+  --color-stone-600: #c4bfba;
+  --color-stone-700: #d6d3d1;
+  --color-stone-800: #e7e5e4;
+  --color-stone-900: #f5f5f4;
+  --color-stone-950: #fafaf9;
+  --color-amber-50: #2a2010;
+  --color-amber-100: #3b2c12;
+  --color-amber-200: #5c4316;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-emerald-50: #0f2a22;
+  --color-emerald-100: #12372c;
+  --color-emerald-700: #6ee7b7;
+  --color-red-50: #2d1414;
+  --color-red-100: #3f1a1a;
+  --color-red-200: #5c2323;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-blue-50: #12203a;
+  --color-blue-100: #172a4a;
+  --color-blue-700: #93c5fd;
+  --color-sky-100: #10283a;
+  --color-sky-700: #7dd3fc;
+  --color-violet-100: #251a3d;
+  --color-violet-700: #c4b5fd;
+}
+.dark .bg-white,
+.dark .hover\:bg-white:hover { background-color: #171412; }
+.dark .shadow-sm, .dark .shadow-lg, .dark .shadow-xl { --tw-shadow-color: rgb(0 0 0 / 0.5); }
+.dark .esqueleto { background: linear-gradient(90deg, #23201d 25%, #34302c 50%, #23201d 75%); background-size: 200% 100%; }
+.dark .bg-stone-900\/40 { background-color: rgb(0 0 0 / 0.6); }

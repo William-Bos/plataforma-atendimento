@@ -5,6 +5,10 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 import { ProvedorSessao } from "./lib/sessao";
+import { aplicarTema } from "./lib/tema";
+
+aplicarTema();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => aplicarTema());
 
 const cliente = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, refetchOnWindowFocus: false } } });
 

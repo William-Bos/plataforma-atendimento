@@ -12,7 +12,7 @@ def instalada(sessao: Session) -> bool:
 
 def instalar(sessao: Session, empresa: str, nome: str, email: str, senha: str, modelo: str) -> Usuario:
     """Primeira configuração: cria a empresa, o primeiro gestor e as filas do modelo escolhido."""
-    base = MODELOS.get(modelo, MODELOS["clinica"])
+    base = MODELOS.get(modelo, MODELOS["padrao"])
     sessao.add(Empresa(
         nome=empresa, cor_primaria=base["cor"], horario=HORARIO_COMERCIAL,
         mensagem_boas_vindas=base["boas_vindas"].replace("{empresa}", empresa),

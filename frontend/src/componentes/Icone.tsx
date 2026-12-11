@@ -18,6 +18,17 @@ const CAMINHOS = {
   copiar: "M9 9h11v11H9zM5 15V4h11",
   cadeado: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   nota: "M5 4h14v12l-4 4H5V4Zm10 16v-4h4",
+  sol: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  lua: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
+  whatsapp: "M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Zm5-11c0 3.5 2.5 6 6 6l1-1.5-2-1-1 .8A4 4 0 0 1 10.7 11l.8-1-1-2L9 9Z",
+  passos: "M5 6h2m4 0h8M5 12h2m4 0h8M5 18h2m4 0h8",
+  papel: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Zm-3 9 2 2 4-4",
+  fila: "M4 6h16M4 12h16M4 18h10",
+  ia: "M12 3v3m0 12v3M3 12h3m12 0h3M7 7l2 2m6 6 2 2M7 17l2-2m6-6 2-2M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  livro: "M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h9",
+  plugue: "M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0V8Zm5 8v5",
+  chave: "M14 10a4 4 0 1 0-4 4l1 1h2v2h2v2h3v-3l-4-4Z",
+  raio: "M5 12h14M12 5v14",
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;

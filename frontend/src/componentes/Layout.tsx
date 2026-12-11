@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { usePode, type Permissao } from "../lib/permissoes";
 import { api } from "../lib/api";
 import { useEmpresa, useSessao } from "../lib/sessao";
 import { useTempoReal } from "../lib/tempoReal";
+import { aplicarTema, escuroAtivo } from "../lib/tema";
 import type { Conversa, Presenca, Usuario } from "../lib/tipos";
 import Avatar from "./Avatar";
 import AvisoSessao from "./AvisoSessao";
 import Elastico from "./Elastico";
 import Icone, { type NomeIcone } from "./Icone";
+import IconeTroca from "./IconeTroca";
 
 const CORES_PRESENCA: Record<Presenca, string> = {
   ONLINE: "bg-emerald-500",
@@ -22,6 +25,11 @@ export default function Layout() {
   const { data: empresa } = useEmpresa();
   const cliente = useQueryClient();
   const pode = usePode();
+  const [escuro, setEscuro] = useState(escuroAtivo());
+  const trocarTema = () => {
+    aplicarTema(escuro ? "claro" : "escuro");
+    setEscuro(!escuro);
+  };
   useTempoReal(!!usuario);
 
   const { data: minhas = [] } = useQuery({
@@ -44,8 +52,9 @@ export default function Layout() {
     { para: "/campanhas", nome: "Campanhas", icone: "campanhas", precisa: "campanhas" },
     { para: "/relatorios", nome: "Relatórios", icone: "relatorios", precisa: "relatorios" },
     { para: "/equipe", nome: "Equipe e filas", icone: "equipe", precisa: "equipe" },
-    { para: "/configuracoes", nome: "Configurações", icone: "ajustes", precisa: ["configuracoes", "canais", "ia", "conhecimento"] },
+    { para: "/configuracoes", nome: "Configurações", icone: "ajustes", precisa: ["configuracoes", "canais", "ia", "conhecimento", "integracoes", "respostas_rapidas"] },
     { para: "/testar", nome: "Testar como cliente", icone: "celular" },
+    { para: "/primeiros-passos", nome: "Primeiros passos", icone: "passos", precisa: "configuracoes" },
   ];
 
   return (
@@ -70,7 +79,7 @@ export default function Layout() {
                 to={i.para}
                 end={i.para === "/"}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`
+                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-marca/40 ${isActive ? "bg-marca/10 font-medium text-marca" : "text-stone-600 hover:bg-stone-100"}`
                 }
               >
                 <Icone nome={i.icone} />
@@ -88,6 +97,9 @@ export default function Layout() {
               <p className="text-xs text-stone-500">{usuario.perfil === "GESTOR" ? "Administrador" : (usuario.papelNome ?? "Atendimento")}</p>
             </div>
             </NavLink>
+            <button onClick={trocarTema} className="alvo text-stone-400 hover:bg-stone-100" title={escuro ? "Usar modo claro" : "Usar modo escuro"} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}>
+              <IconeTroca nome="lua" alternativo="sol" ativo={escuro} className="h-4 w-4" />
+            </button>
             <button onClick={sair} className="alvo text-stone-400 hover:bg-stone-100" title="Sair" aria-label="Sair">
               <Icone nome="sair" className="h-4 w-4" />
             </button>

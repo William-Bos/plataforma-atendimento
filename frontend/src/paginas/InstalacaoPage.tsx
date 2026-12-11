@@ -3,19 +3,13 @@ import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { salvarToken } from "../lib/api";
 
-const NOMES_MODELO: Record<string, { titulo: string; texto: string }> = {
-  clinica: { titulo: "Clínica ou consultório", texto: "Filas de agendamento, financeiro e dúvidas" },
-  imobiliaria: { titulo: "Imobiliária", texto: "Filas de compra, aluguel e administrativo" },
-  loja: { titulo: "Loja ou comércio", texto: "Filas de vendas e pós-venda" },
-};
-
-export default function InstalacaoPage({ modelos, exigeCodigo }: { modelos: string[]; exigeCodigo: boolean }) {
-  const [dados, setDados] = useState({ empresa: "", nome: "", email: "", senha: "", confirmacao: "", codigo: "", modelo: modelos[0] ?? "clinica" });
+export default function InstalacaoPage({ exigeCodigo }: { exigeCodigo: boolean }) {
+  const [dados, setDados] = useState({ empresa: "", nome: "", email: "", senha: "", confirmacao: "", codigo: "", modelo: "padrao" });
   const instalar = useMutation({
     mutationFn: () => api<{ token: string }>("/instalacao", { corpo: dados }),
     onSuccess: (r) => {
       salvarToken(r.token);
-      window.location.href = "/";
+      window.location.href = "/primeiros-passos";
     },
   });
   const mudar = (campo: keyof typeof dados) => (e: { target: { value: string } }) => setDados({ ...dados, [campo]: e.target.value });
@@ -30,7 +24,7 @@ export default function InstalacaoPage({ modelos, exigeCodigo }: { modelos: stri
       <form onSubmit={enviar} className="w-full max-w-xl space-y-5 rounded-2xl bg-white p-8 shadow-sm">
         <div>
           <h1 className="text-2xl font-semibold">Vamos configurar seu atendimento</h1>
-          <p className="text-sm text-stone-500">Leva um minuto. Tudo pode ser ajustado depois em Configurações.</p>
+          <p className="text-sm text-stone-500">Leva um minuto. Depois um guia mostra os próximos passos: WhatsApp, equipe e horários.</p>
         </div>
         {exigeCodigo && (
           <label className="block">
@@ -43,22 +37,6 @@ export default function InstalacaoPage({ modelos, exigeCodigo }: { modelos: stri
           <span className="rotulo">Nome da empresa</span>
           <input className="campo" value={dados.empresa} onChange={mudar("empresa")} required minLength={2} />
         </label>
-        <div>
-          <span className="rotulo">Tipo de negócio</span>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {modelos.map((m) => (
-              <button
-                type="button"
-                key={m}
-                onClick={() => setDados({ ...dados, modelo: m })}
-                className={`rounded-xl border p-3 text-left text-sm ${dados.modelo === m ? "border-marca bg-marca/5 ring-2 ring-marca/20" : "border-stone-200 hover:bg-stone-50"}`}
-              >
-                <span className="block font-medium">{NOMES_MODELO[m]?.titulo ?? m}</span>
-                <span className="text-xs text-stone-500">{NOMES_MODELO[m]?.texto}</span>
-              </button>
-            ))}
-          </div>
-        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="rotulo">Seu nome</span>

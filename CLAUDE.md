@@ -39,6 +39,7 @@ Dono: William (escreve em português informal; responder em português, frases s
 - Grafo JSON `{nos, ligacoes}`; rascunho x publicado (`Fluxo`); gatilho (palavra_chave, primeira_mensagem, fora_horario, qualquer) + público (números por últimos 8 dígitos, etiquetas)
 - Blocos: inicio, mensagem, botoes, pergunta, condicao, loop (vezes/enquanto), esperar, definir_variavel, etiquetar, webhook, transferir_fila, encerrar, fim. Variáveis `{{nome}}`. Limites: 200 passos, loop "enquanto" 100
 - Motor em `servicos/fluxos.py` (`Motor`). O trabalhador (`app/trabalhador.py`) retoma esperas a cada 5 s e despacha mensagens pendentes. O PostgreSQL guarda a fila. O Redis distribui avisos aos processos da API no Compose.
+- Painel: configurações em `/configuracoes/:secao`, equipe em `/equipe/:aba`, guia `/primeiros-passos`, modo escuro em `lib/tema.ts`
 - Editor visual: `frontend/src/paginas/EditorFluxoPage.tsx`; simulador testa rascunho com `?fluxo=ID`
 
 ## Testes

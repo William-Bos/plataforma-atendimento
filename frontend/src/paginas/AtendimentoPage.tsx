@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import Avatar from "../componentes/Avatar";
 import Confirmado from "../componentes/Confirmado";
 import CopilotoIA from "../componentes/CopilotoIA";
@@ -17,10 +17,17 @@ import { useSessao } from "../lib/sessao";
 import type { Contato, Conversa, Estado, Fila, Mensagem, RespostaRapida, Usuario } from "../lib/tipos";
 
 type Caixa = "minhas" | "fila" | "bot" | "todas" | "encerradas";
+const VAZIO: Record<Caixa, string> = {
+  minhas: "Você não tem conversas agora",
+  fila: "Ninguém esperando na fila",
+  bot: "Nenhuma conversa com o bot",
+  todas: "Nenhuma conversa aberta",
+  encerradas: "Nenhuma conversa encerrada",
+};
 const CAIXAS: { id: Caixa; nome: string }[] = [
   { id: "minhas", nome: "Minhas" },
-  { id: "fila", nome: "Na fila" },
-  { id: "bot", nome: "Com o bot" },
+  { id: "fila", nome: "Fila" },
+  { id: "bot", nome: "Bot" },
   { id: "todas", nome: "Todas" },
   { id: "encerradas", nome: "Encerradas" },
 ];
@@ -51,7 +58,7 @@ export default function AtendimentoPage() {
   const selecionada = id ? Number(id) : null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-screen min-h-0 flex-col">
       {whatsapp && whatsapp.estado !== "conectado" && whatsapp.estado !== "indisponivel" && (
         <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
           A conexão com o WhatsApp está indisponível. As respostas aguardam o retorno do canal.
@@ -60,26 +67,46 @@ export default function AtendimentoPage() {
       <div className="flex min-h-0 flex-1">
         <section className="flex w-80 shrink-0 flex-col border-r border-stone-200 bg-white">
           <div className="space-y-3 border-b border-stone-200 p-4">
-            <div className="flex items-center gap-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between">
+              <h1 className="text-lg font-semibold">Conversas</h1>
+              <button
+                type="button"
+                onClick={() => setCaixa(caixa === "encerradas" ? "minhas" : "encerradas")}
+                className={`rounded-md px-2 py-1.5 text-xs ${caixa === "encerradas" ? "bg-stone-200 font-medium text-stone-800" : "text-stone-500 hover:bg-stone-100"}`}
+              >
+                {caixa === "encerradas" ? "← Voltar às abertas" : "Encerradas"}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 rounded-lg bg-stone-100 px-3 py-2.5 text-sm focus-within:ring-2 focus-within:ring-marca/20">
               <Icone nome="busca" className="h-4 w-4 text-stone-400" />
               <input className="flex-1 bg-transparent outline-none" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
-            <div className="flex flex-wrap gap-1">
-              {CAIXAS.filter((c) => c.id !== "bot" || pode("conversas_todas")).map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setCaixa(c.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${caixa === c.id ? "bg-marca text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
-                >
-                  {c.nome}
-                  {c.id === "fila" && naFila > 0 && ` (${naFila})`}
-                </button>
-              ))}
-            </div>
+            {caixa !== "encerradas" && (
+              <div role="tablist" className="flex gap-1 rounded-lg bg-stone-100 p-1">
+                {CAIXAS.filter((c) => c.id !== "encerradas" && (c.id !== "bot" || pode("conversas_todas"))).map((c) => (
+                  <button
+                    key={c.id}
+                    role="tab"
+                    aria-selected={caixa === c.id}
+                    onClick={() => setCaixa(c.id)}
+                    className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${caixa === c.id ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+                  >
+                    {c.nome}
+                    {c.id === "fila" && naFila > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-800">{naFila}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <Elastico principal={false} className="flex-1 overflow-auto">
           <ul>
-            {conversas.length === 0 && <li className="p-6 text-center text-sm text-stone-400">Nenhuma conversa aqui.</li>}
+            {conversas.length === 0 && (
+              <li className="px-6 py-12 text-center">
+                <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-stone-100 text-stone-400"><Icone nome="conversas" /></span>
+                <p className="text-sm font-medium text-stone-600">{busca ? "Nada encontrado" : VAZIO[caixa]}</p>
+                <p className="mt-1 text-xs text-stone-400">{busca ? "Tente outro nome ou número." : "As conversas aparecem aqui em tempo real."}</p>
+              </li>
+            )}
             {conversas.map((c) => (
               <li key={c.id}>
                 <button
@@ -109,7 +136,14 @@ export default function AtendimentoPage() {
         {selecionada ? (
           <PainelConversa key={selecionada} conversaId={selecionada} />
         ) : (
-          <div className="grid flex-1 place-items-center text-sm text-stone-400">Escolha uma conversa para ver as mensagens.</div>
+          <div className="grid flex-1 place-items-center bg-stone-50 p-6">
+            <div className="max-w-sm text-center">
+              <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-marca/10 text-marca"><Icone nome="conversas" className="h-8 w-8" /></span>
+              <h2 className="font-semibold">Escolha uma conversa</h2>
+              <p className="mt-1 text-sm text-stone-500">Clique em um contato na lista ao lado para ver as mensagens e responder.</p>
+              <Link to="/testar" className="botao-leve mt-5">Simular um cliente</Link>
+            </div>
+          </div>
         )}
       </div>
     </div>

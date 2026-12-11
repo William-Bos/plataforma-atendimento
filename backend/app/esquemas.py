@@ -40,7 +40,7 @@ class Instalacao(Modelo):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     senha: str = Field(min_length=8, max_length=200)
     confirmacao: str | None = Field(default=None, max_length=200)
-    modelo: str = "clinica"
+    modelo: str = "padrao"
     codigo: str = Field(default="", max_length=200)
 
     @field_validator("senha")

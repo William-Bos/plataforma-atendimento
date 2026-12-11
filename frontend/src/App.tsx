@@ -16,6 +16,7 @@ import InstalacaoPage from "./paginas/InstalacaoPage";
 import LoginPage from "./paginas/LoginPage";
 import RelatoriosPage from "./paginas/RelatoriosPage";
 import SimuladorPage from "./paginas/SimuladorPage";
+import PrimeirosPassosPage from "./paginas/PrimeirosPassosPage";
 
 export default function App() {
   const instalacao = useQuery({
@@ -26,7 +27,7 @@ export default function App() {
   const { usuario, carregando } = useSessao();
 
   if (instalacao.isLoading || carregando) return <div className="grid h-screen place-items-center text-stone-400">Carregando…</div>;
-  if (instalacao.data && !instalacao.data.instalada) return <InstalacaoPage modelos={instalacao.data.modelos} exigeCodigo={!!instalacao.data.exigeCodigo} />;
+  if (instalacao.data && !instalacao.data.instalada) return <InstalacaoPage exigeCodigo={!!instalacao.data.exigeCodigo} />;
 
   return (
     <Routes>
@@ -40,10 +41,11 @@ export default function App() {
         <Route path="agenda" element={<AgendaPage />} />
         <Route path="campanhas" element={<CampanhasPage />} />
         <Route path="relatorios" element={<RelatoriosPage />} />
-        <Route path="equipe" element={<EquipePage />} />
-        <Route path="configuracoes" element={<ConfiguracoesPage />} />
+        <Route path="equipe/:aba?" element={<EquipePage />} />
+        <Route path="configuracoes/:secao?" element={<ConfiguracoesPage />} />
         <Route path="conta" element={<ContaPage />} />
         <Route path="testar" element={<SimuladorPage />} />
+        <Route path="primeiros-passos" element={<PrimeirosPassosPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

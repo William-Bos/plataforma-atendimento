@@ -16,7 +16,7 @@ from app.servicos.destinos import endereco_autorizado
 from app.servicos.ia import ErroIA, cifrar_chave
 
 rotas = APIRouter(prefix="/api/integracoes", tags=["integrações"])
-Acesso = exige("canais")
+Acesso = exige("integracoes")
 Escopo = Literal["conversas:ler", "contatos:ler", "contatos:etiquetar"]
 
 

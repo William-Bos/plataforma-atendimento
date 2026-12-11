@@ -111,3 +111,12 @@ Base criada pela sessão da nuvem (`Confirmado`, `IconeTroca`, `Elastico`, class
 - Fitts: botões só de ícone com alvo de 40 px (`.alvo`): fechar janela, sair, 👍/👎; Responder/Nota maiores.
 - Hick: no cabeçalho da conversa fica uma ação principal (Assumir ou Transferir); Devolver, Modelo do WhatsApp e Encerrar ficam em "Mais".
 - Doherty (< 400 ms): mensagem aparece na hora (envio otimista, fica clara ao confirmar; volta para o campo se falhar) e esqueleto animado no lugar de "Carregando…".
+
+### Organização do painel (11/12/2026, pedido do William)
+- Instalação sem "tipo de negócio": sempre começa neutra (modelo `padrao`: uma fila "Atendimento", mensagens genéricas). Cada venda é ajustada no painel. Os outros modelos seguem em `modelos_prontos.py` só para testes.
+- Depois de instalar, abre `/primeiros-passos`: guia em ordem (empresa, filas, equipe, teste no simulador, WhatsApp, autenticador, IA opcional). Alguns passos se marcam sozinhos (WhatsApp conectado, equipe com mais de 1 pessoa, autenticador ligado); os outros a pessoa marca (guardado no navegador).
+- Configurações em áreas com menu lateral (`/configuracoes/:secao`): Empresa, Respostas rápidas, Modo teste, WhatsApp (QR Code com passo a passo + API oficial), Integrações, Assistentes de IA, Base de conhecimento, Licença. Cada área aparece só para quem tem a permissão.
+- Equipe em abas (`/equipe/pessoas|filas|papeis`): tabela de pessoas com busca, filas com quem está nelas, papéis com "Duplicar", permissões agrupadas (Atendimento, Marketing e automação, IA, Gestão, Administração) e tabela "quem pode o quê" (modelo Zendesk/Freshdesk/Chatwoot).
+- Permissões novas: `respostas_rapidas` (antes exigia `configuracoes`) e `integracoes` (antes exigia `canais`). Papéis já criados que tinham `canais` precisam ganhar `integracoes` na tela de papéis.
+- Atendimento: lista ocupa a altura toda, abas Minhas/Fila/Bot/Todas, botão "Encerradas", telas vazias com orientação.
+- Modo escuro: botão lua/sol no menu; segue o sistema até a pessoa escolher (`lib/tema.ts`, variáveis de cor em `index.css`).

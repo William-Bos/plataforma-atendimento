@@ -17,6 +17,7 @@ from app.modelos import Contato, Empresa, RespostaRapida
 
 rotas = APIRouter(prefix="/api", tags=["cadastros"])
 Acesso = exige("configuracoes")
+Respostas = exige("respostas_rapidas")
 
 
 @rotas.get("/empresa")
@@ -66,7 +67,7 @@ def listar_respostas(banco: Banco, _: Logado) -> list[RespostaRapidaSaida]:
 
 
 @rotas.post("/respostas-rapidas", status_code=201)
-def criar_resposta(dados: RespostaRapidaEntrada, banco: Banco, _: Acesso) -> RespostaRapidaSaida:
+def criar_resposta(dados: RespostaRapidaEntrada, banco: Banco, _: Respostas) -> RespostaRapidaSaida:
     if banco.scalar(select(RespostaRapida).where(RespostaRapida.atalho == dados.atalho)):
         raise HTTPException(409, "Já existe esse atalho")
     resposta = RespostaRapida(atalho=dados.atalho, texto=dados.texto)
@@ -76,7 +77,7 @@ def criar_resposta(dados: RespostaRapidaEntrada, banco: Banco, _: Acesso) -> Res
 
 
 @rotas.delete("/respostas-rapidas/{resposta_id}", status_code=204)
-def apagar_resposta(resposta_id: int, banco: Banco, _: Acesso) -> None:
+def apagar_resposta(resposta_id: int, banco: Banco, _: Respostas) -> None:
     resposta = banco.get(RespostaRapida, resposta_id)
     if resposta:
         banco.delete(resposta)
