@@ -59,6 +59,8 @@ Em **Configurações → Base de conhecimento**, cadastre perguntas frequentes, 
 
 A busca textual usa português no PostgreSQL. Para adicionar busca semântica, configure `IA_EMBEDDINGS_URL` com a URL base de um provedor OpenAI compatível que ofereça embeddings, incluindo `/v1`, e informe `IA_EMBEDDINGS_MODELO`. Se o provedor exigir credencial, defina `IA_EMBEDDINGS_CHAVE` e use HTTPS. O trabalhador indexa os trechos em segundo plano. A busca textual continua disponível durante a indexação ou se o provedor estiver fora do ar.
 
+Cada assistente pode ter orientações acionadas por palavras-chave. Salve o rascunho, teste uma pergunta com o rascunho selecionado e publique quando a resposta estiver adequada. No editor de automações, selecione o assistente no bloco **Responder com IA** e ligue os caminhos de resposta, falta de fonte e falha conforme o fluxo.
+
 O Compose instala a extensão pgvector na imagem do banco. Para rodar fora do Compose, instale a extensão para a versão do PostgreSQL usada pelo ambiente antes de aplicar as migrações.
 
 ### Emitir e ativar licenças

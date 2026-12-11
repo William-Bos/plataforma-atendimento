@@ -158,6 +158,8 @@ class AssistenteIA(Base):
     prompt: Mapped[str] = mapped_column(Text)
     tom: Mapped[str] = mapped_column(String(160))
     chave_cifrada: Mapped[bytes | None] = mapped_column(LargeBinary)
+    orientacoes_rascunho: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    orientacoes_publicadas: Mapped[list[dict]] = mapped_column(JSON, default=list)
 
     @property
     def tem_chave(self) -> bool:

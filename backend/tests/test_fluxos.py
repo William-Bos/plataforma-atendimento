@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from app.db import FabricaSessao
+from app.servicos import assistentes
 from app.servicos import fluxos as motor
 from app.servicos.atendimento import Atendimento
 from tests.conftest import criar_atendente
@@ -271,3 +272,36 @@ def test_mudar_de_estado_encerra_a_automacao(cliente, gestor):
     cliente.post(f"/api/conversas/{conversa}/devolver", headers=gestor)
     escrever(cliente, gestor, "joão da silva")  # a automação não continua: volta ao menu padrão
     assert "Com qual setor" in textos_do_bot(cliente, gestor)[-1]
+
+
+def test_bloco_ia_passa_pergunta_e_encaminha_falta_de_fonte(cliente, gestor, monkeypatch):
+    resposta = cliente.post("/api/assistentes-ia", headers=gestor, json={
+        "nome": "Ajuda", "provedor": "ollama", "modelo": "teste", "tom": "Direto", "prompt": "Responda em português",
+    })
+    assert resposta.status_code == 201, resposta.text
+    assistente = resposta.json()["id"]
+    nos = [
+        no("ia", "responder_ia", assistente_id=assistente, pergunta="{{mensagem}}"),
+        no("alternativa", "mensagem", texto="Vou pedir ajuda à equipe."),
+        no("fim", "fim"),
+    ]
+    fluxo = criar_fluxo(cliente, gestor, "Fluxo com IA", nos, [
+        lig("inicio", "ia"), lig("ia", "fim", "ok"),
+        lig("ia", "alternativa", "sem_contexto"), lig("alternativa", "fim"),
+    ])
+    ana = criar_atendente(cliente, gestor, "Ana Lima", "ana@sorrisopleno.com.br", [1])
+    assert cliente.post("/api/simulador/mensagens", headers=ana["h"], json={
+        **ANA, "texto": "promo", "fluxoId": fluxo,
+    }).status_code == 403
+
+    def responder(banco, assistente_configurado, pergunta, *, rascunho, exigir_fontes):
+        assert assistente_configurado.id == assistente and rascunho and exigir_fontes
+        if pergunta == "Quero saber sobre o envio":
+            return assistentes.RespostaContextual("O envio leva três dias.", 20, 6, [], ["Envio"])
+        raise assistentes.SemFontesIA("Sem fontes para a pergunta.")
+
+    monkeypatch.setattr(assistentes, "responder", responder)
+    escrever(cliente, gestor, "Quero saber sobre o envio", fluxoId=fluxo)
+    assert textos_do_bot(cliente, gestor) == ["O envio leva três dias."]
+    escrever(cliente, gestor, "Pergunta sem fonte", BIA, fluxoId=fluxo)
+    assert textos_do_bot(cliente, gestor, BIA) == ["Vou pedir ajuda à equipe."]

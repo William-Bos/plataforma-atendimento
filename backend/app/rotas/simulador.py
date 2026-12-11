@@ -12,7 +12,9 @@ rotas = APIRouter(prefix="/api/simulador", tags=["simulador"])
 
 
 @rotas.post("/mensagens", status_code=202)
-def cliente_escreve(dados: MensagemSimulador, banco: Banco, _: Logado) -> dict:
+def cliente_escreve(dados: MensagemSimulador, banco: Banco, usuario: Logado) -> dict:
+    if dados.fluxo_id and usuario.perfil != "GESTOR":
+        raise HTTPException(403, "Só a gestão pode testar rascunhos de automações")
     canal = banco.scalar(select(Canal).where(Canal.tipo == TipoCanal.SIMULADO))
     if canal is None:
         raise HTTPException(409, "O simulador está desligado nesta instalação")

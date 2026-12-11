@@ -17,8 +17,9 @@ from zoneinfo import ZoneInfo
 import httpx
 from sqlalchemy import select
 
-from app.modelos import Conversa, EstadoConversa, EventoConversa, Fila, Fluxo
+from app.modelos import AssistenteIA, Conversa, EstadoConversa, EventoConversa, Fila, Fluxo, TipoCanal
 from app.relogio import agora
+from app.servicos import assistentes, ia
 from app.servicos.horario import DIAS, dentro_do_horario
 
 MAX_PASSOS = 200  # trava contra loops sem fim em uma única rodada
@@ -32,6 +33,7 @@ OPERADORES = {"igual", "diferente", "contem", "nao_contem", "comeca_com", "maior
 SAIDAS = {
     "inicio": lambda d: ["padrao"],
     "mensagem": lambda d: ["padrao"],
+    "responder_ia": lambda d: ["ok", "sem_contexto", "erro"],
     "botoes": lambda d: [o["id"] for o in d.get("opcoes", [])] + ["outro"],
     "pergunta": lambda d: ["ok", "invalido"],
     "condicao": lambda d: ["sim", "nao"],
@@ -68,7 +70,7 @@ def grafo_inicial() -> dict:
 
 # ---------- validação ----------
 
-def validar_grafo(grafo: dict, filas_existentes: set[int]) -> list[str]:
+def validar_grafo(grafo: dict, filas_existentes: set[int], assistentes_existentes: set[int]) -> list[str]:
     """Erros que impedem a publicação (lista vazia = pode publicar)."""
     erros: list[str] = []
     nos = {n["id"]: n for n in grafo.get("nos", [])}
@@ -91,6 +93,12 @@ def validar_grafo(grafo: dict, filas_existentes: set[int]) -> list[str]:
             continue
         if tipo in ("mensagem", "botoes", "pergunta") and not str(dados.get("texto", "")).strip():
             erros.append(f"O bloco “{nome}” está sem texto.")
+        if tipo == "responder_ia":
+            codigo = dados.get("assistente_id")
+            if type(codigo) is not int or codigo not in assistentes_existentes:
+                erros.append(f"O bloco “{nome}” precisa de um assistente existente.")
+            if not str(dados.get("pergunta", "")).strip():
+                erros.append(f"O bloco “{nome}” precisa indicar o texto enviado à IA.")
         if tipo == "botoes":
             ops = dados.get("opcoes", [])
             if not ops:
@@ -121,7 +129,7 @@ def validar_grafo(grafo: dict, filas_existentes: set[int]) -> list[str]:
             erros.append(f"O bloco “{nome}” precisa de uma fila existente.")
         if tipo not in ("inicio", "fim", "encerrar", "transferir_fila"):
             for saida in saidas_do_no(no):
-                if saida in ("outro", "invalido", "erro"):
+                if saida in ("outro", "invalido", "erro", "sem_contexto"):
                     continue  # saídas de tratamento de erro podem ficar soltas
                 if (no["id"], saida) not in ligadas:
                     erros.append(f"O bloco “{nome}” tem uma saída sem ligação ({_rotulo_saida(saida, dados)}).")
@@ -143,7 +151,8 @@ def _rotulo_saida(saida: str, dados: dict) -> str:
 
 
 NOMES = {
-    "inicio": "Início", "mensagem": "Mensagem", "botoes": "Botões", "pergunta": "Pergunta",
+    "inicio": "Início", "mensagem": "Mensagem", "responder_ia": "Responder com IA",
+    "botoes": "Botões", "pergunta": "Pergunta",
     "condicao": "Condição", "loop": "Repetição", "esperar": "Esperar", "definir_variavel": "Variável",
     "etiquetar": "Etiqueta", "webhook": "Webhook", "transferir_fila": "Transferir para fila",
     "encerrar": "Encerrar", "fim": "Fim",
@@ -290,7 +299,9 @@ class Motor:
     def iniciar(self, conversa: Conversa, fluxo: Fluxo, texto: str, rascunho: bool = False) -> None:
         grafo = fluxo.rascunho if rascunho else fluxo.publicado
         conversa.fluxo_id = fluxo.id
-        conversa.fluxo_estado = {"variaveis": {}, "loops": {}, "tentativas": {}, "rascunho": rascunho}
+        conversa.fluxo_estado = {
+            "variaveis": {"mensagem": texto}, "loops": {}, "tentativas": {}, "rascunho": rascunho,
+        }
         conversa.fluxo_espera_ate = None
         self._evento(conversa, "fluxo_iniciado", fluxo=fluxo.id, nome=fluxo.nome, rascunho=rascunho)
         inicio = next((n for n in grafo["nos"] if n["tipo"] == "inicio"), None)
@@ -354,6 +365,7 @@ class Motor:
 
     def _andar(self, conversa: Conversa, fluxo: Fluxo, grafo: dict, no_id: str | None, texto: str) -> None:
         passos = 0
+        chamou_ia = False
         while no_id is not None:
             passos += 1
             if passos > MAX_PASSOS:
@@ -367,6 +379,12 @@ class Motor:
             if tipo == "mensagem":
                 self.a._enviar(conversa, self._texto(conversa, dados["texto"]), "bot")
                 no_id = self._proximo(grafo, no_id, "padrao")
+            elif tipo == "responder_ia":
+                saida = "erro" if chamou_ia else self._responder_ia(conversa, dados)
+                chamou_ia = True
+                no_id = self._proximo(grafo, no_id, saida)
+                if no_id is None and saida != "ok":
+                    self.a._enviar(conversa, "Não consegui responder a essa pergunta agora.", "bot")
             elif tipo == "botoes":
                 self.a._enviar(conversa, self._texto(conversa, dados["texto"]), "bot", opcoes=dados.get("opcoes"))
                 return
@@ -405,6 +423,28 @@ class Motor:
             else:  # fim
                 return self._terminar(conversa, "concluido")
         self._terminar(conversa, "concluido")
+
+    def _responder_ia(self, conversa: Conversa, dados: dict) -> str:
+        rascunho = self._estado(conversa).get("rascunho", False)
+        if conversa.canal.tipo == TipoCanal.SIMULADO and not rascunho:
+            return "erro"
+        codigo = dados.get("assistente_id")
+        assistente = self.s.get(AssistenteIA, codigo) if type(codigo) is int else None
+        pergunta = self._texto(conversa, str(dados.get("pergunta") or "")).strip()
+        if assistente is None or not pergunta:
+            return "erro"
+        try:
+            resposta = assistentes.responder(
+                self.s, assistente, pergunta[:6000], rascunho=rascunho, exigir_fontes=dados.get("exigir_fontes", True),
+            )
+        except assistentes.SemFontesIA:
+            return "sem_contexto"
+        except ia.ErroIA:
+            return "erro"
+        self.a._enviar(conversa, resposta.texto, "ia")
+        self._evento(conversa, "ia_respondeu", assistente_id=assistente.id,
+                     tokens_entrada=resposta.tokens_entrada, tokens_saida=resposta.tokens_saida)
+        return "ok"
 
     def _loop(self, conversa: Conversa, grafo: dict, no: dict) -> str | None:
         estado, dados = self._estado(conversa), no.get("dados") or {}

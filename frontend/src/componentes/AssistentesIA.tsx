@@ -20,7 +20,9 @@ type Assistente = {
   temChave: boolean;
 };
 type DadosAssistente = Omit<Assistente, "id" | "temChave"> & { chave?: string | null };
-type Resposta = { texto: string; tokensEntrada: number | null; tokensSaida: number | null };
+type Resposta = { texto: string; tokensEntrada: number | null; tokensSaida: number | null; orientacoes: string[]; fontes: string[] };
+type Orientacao = { palavras: string[]; instrucao: string };
+type VersoesOrientacoes = { rascunho: Orientacao[]; publicadas: Orientacao[] };
 
 export default function AssistentesIA() {
   const cliente = useQueryClient();
@@ -51,6 +53,7 @@ export default function AssistentesIA() {
             </select>
           </label>
           <Editor key={assistente?.id ?? "novo"} assistente={assistente} aoSalvar={atualizar} />
+          {assistente && <OrientacoesAssistente key={assistente.id} id={assistente.id} />}
           {assistente && <TesteAssistente key={assistente.id} assistente={assistente} />}
         </>
       )}
@@ -136,24 +139,93 @@ function Editor({ assistente, aoSalvar }: { assistente?: Assistente; aoSalvar: (
   );
 }
 
+function OrientacoesAssistente({ id }: { id: number }) {
+  const caminho = `${ROTA}/${id}/orientacoes`;
+  const { data, error } = useQuery({
+    queryKey: ["orientacoes-ia", id],
+    queryFn: () => api<VersoesOrientacoes>(caminho),
+  });
+  if (error) return <p role="alert" className="text-sm text-red-600">{error.message}</p>;
+  if (!data) return null;
+  return <EditorOrientacoes id={id} versoes={data} />;
+}
+
+function EditorOrientacoes({ id, versoes }: { id: number; versoes: VersoesOrientacoes }) {
+  const cliente = useQueryClient();
+  const caminho = `${ROTA}/${id}/orientacoes`;
+  const paraCampos = (lista: Orientacao[]) => lista.map((regra) => ({
+    palavras: regra.palavras.join(", "), instrucao: regra.instrucao,
+  }));
+  const [regras, setRegras] = useState(() => paraCampos(versoes.rascunho));
+  const alterado = JSON.stringify(regras) !== JSON.stringify(paraCampos(versoes.rascunho));
+  const salvar = useMutation({
+    mutationFn: () => api<VersoesOrientacoes>(caminho, { metodo: "PUT", corpo: {
+      orientacoes: regras.map(({ palavras, instrucao }) => ({
+        palavras: palavras.split(",").map((palavra) => palavra.trim()).filter(Boolean), instrucao,
+      })),
+    } }),
+    onSuccess: (dados) => {
+      setRegras(paraCampos(dados.rascunho));
+      cliente.setQueryData(["orientacoes-ia", id], dados);
+    },
+  });
+  const publicar = useMutation({
+    mutationFn: () => api<VersoesOrientacoes>(caminho + "/publicar", { metodo: "POST" }),
+    onSuccess: (dados) => cliente.setQueryData(["orientacoes-ia", id], dados),
+  });
+  function alterar(indice: number, dados: Partial<(typeof regras)[number]>) {
+    setRegras((atuais) => atuais.map((regra, i) => i === indice ? { ...regra, ...dados } : regra));
+  }
+  return (
+    <form className="space-y-3 border-t border-stone-200 pt-4" onSubmit={(evento) => { evento.preventDefault(); salvar.mutate(); }}>
+      <h3 className="font-medium">Orientações com gatilho</h3>
+      <p className="text-sm text-stone-500" role="status">Orientações publicadas: {versoes.publicadas.length}</p>
+      {regras.map(({ palavras, instrucao }, i) => (
+        <div key={i} className="space-y-2 rounded-lg border border-stone-200 p-3">
+          <label className="block">
+            <span className="rotulo">Palavras que ativam a orientação</span>
+            <input className="campo" value={palavras} placeholder="Separe por vírgulas. Vazio vale para qualquer pergunta." onChange={(evento) => alterar(i, { palavras: evento.target.value })} />
+          </label>
+          <label className="block">
+            <span className="rotulo">Instrução</span>
+            <textarea className="campo" rows={2} maxLength={2000} required value={instrucao} onChange={(evento) => alterar(i, { instrucao: evento.target.value })} />
+          </label>
+          <button type="button" className="text-sm text-red-700" onClick={() => setRegras(regras.filter((_, indice) => indice !== i))}>Remover orientação</button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="botao-leve" disabled={regras.length >= 20} onClick={() => setRegras([...regras, { palavras: "", instrucao: "" }])}>Adicionar orientação</button>
+        <button className="botao-leve" disabled={!alterado || salvar.isPending}>Salvar rascunho</button>
+        <button type="button" className="botao" disabled={alterado || publicar.isPending || JSON.stringify(versoes.rascunho) === JSON.stringify(versoes.publicadas)} onClick={() => publicar.mutate()}>Publicar orientações</button>
+      </div>
+      {(salvar.error || publicar.error) && <p role="alert" className="text-sm text-red-600">{(salvar.error || publicar.error)?.message}</p>}
+    </form>
+  );
+}
+
 function TesteAssistente({ assistente }: { assistente: Assistente }) {
   const testar = useMutation({
-    mutationFn: (pergunta: string) => api<Resposta>(`${ROTA}/${assistente.id}/testar`, { corpo: { pergunta } }),
+    mutationFn: (corpo: { pergunta: string; rascunho: boolean }) =>
+      api<Resposta>(`${ROTA}/${assistente.id}/testar`, { corpo }),
   });
   return (
     <form className="space-y-3 border-t border-stone-200 pt-4" onSubmit={(evento) => {
       evento.preventDefault();
-      testar.mutate(String(new FormData(evento.currentTarget).get("pergunta")));
+      const dados = new FormData(evento.currentTarget);
+      testar.mutate({ pergunta: String(dados.get("pergunta")), rascunho: dados.has("rascunho") });
     }}>
       <label className="block">
         <span className="rotulo">Testar com as configurações salvas</span>
         <textarea name="pergunta" className="campo" rows={2} required maxLength={6000} placeholder="Escreva uma pergunta de teste" />
       </label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="rascunho" /> Usar rascunho salvo das orientações</label>
       <button className="botao-leve" disabled={testar.isPending}>{testar.isPending ? "Aguardando resposta…" : "Testar assistente"}</button>
       {testar.error && <p className="text-sm text-red-600" role="alert">{testar.error.message}</p>}
       {testar.data && (
         <div className="space-y-2 rounded-lg bg-stone-50 p-3 text-sm" role="status">
           <p className="whitespace-pre-wrap">{testar.data.texto}</p>
+          {testar.data.fontes.length > 0 && <p>Fontes: {testar.data.fontes.join(", ")}.</p>}
+          {testar.data.orientacoes.length > 0 && <p>Orientações aplicadas: {testar.data.orientacoes.length}.</p>}
           {testar.data.tokensEntrada !== null && testar.data.tokensSaida !== null && (
             <p className="text-stone-500">Tokens: {testar.data.tokensEntrada} de entrada e {testar.data.tokensSaida} de saída.</p>
           )}

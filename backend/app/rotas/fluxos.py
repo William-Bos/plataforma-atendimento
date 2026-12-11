@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.dependencias import Banco, Gestor, Logado
 from app.esquemas import Ativar, FluxoCompleto, FluxoEntrada, FluxoNovo, FluxoResumo
-from app.modelos import Conversa, Fila, Fluxo
+from app.modelos import AssistenteIA, Conversa, Fila, Fluxo
 from app.relogio import agora
 from app.servicos.fluxos import TIPOS_GATILHO, grafo_inicial, validar_grafo
 
@@ -78,7 +78,8 @@ def salvar(fluxo_id: int, dados: FluxoEntrada, banco: Banco, _: Gestor) -> Fluxo
 def publicar(fluxo_id: int, banco: Banco, _: Gestor) -> FluxoCompleto:
     fluxo = _fluxo(banco, fluxo_id)
     filas = set(banco.scalars(select(Fila.id)))
-    erros = validar_grafo(fluxo.rascunho, filas)
+    assistentes = set(banco.scalars(select(AssistenteIA.id)))
+    erros = validar_grafo(fluxo.rascunho, filas, assistentes)
     if (fluxo.gatilho or {}).get("tipo") == "palavra_chave" and not (fluxo.gatilho or {}).get("palavras"):
         erros.append("Informe pelo menos uma palavra-chave no gatilho.")
     if erros:

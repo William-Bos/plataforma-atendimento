@@ -40,7 +40,7 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [ ] Validar os três provedores em ambiente real, incluindo credencial inválida, cota e endereço local.
 - [x] Base de conhecimento com FAQ, documentos TXT/Markdown e páginas HTTPS de origens autorizadas. A busca textual usa português, e o trabalhador pode indexar vetores no pgvector com um provedor de embeddings configurado.
 - [ ] Validar a busca semântica com o modelo e o conteúdo da instalação real.
-- [ ] Orientações com gatilho (rascunho/publicada), teste de rascunho
+- [x] Orientações por palavras-chave, com rascunho e versão publicada independentes. O teste do assistente pode usar o rascunho e exibe fontes e quantidade de orientações aplicadas.
 - [ ] Memória de respostas aprovadas (👍/👎), perguntas pendentes, aprender com a equipe, memória do cliente
 - [ ] Copiloto do atendente (resumo e rascunho), roteamento de modelos, desempenho da IA
 - [x] Licença Ed25519 offline por instalação, prazo e edição. Painel permite ativar e renovar. A gestão conserva acesso à consulta com licença pendente ou vencida.
@@ -51,7 +51,7 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [x] Testes do motor (17 testes em `backend/tests/test_fluxos.py`)
 - [x] Editor visual (React Flow) + tela de automações
 - [x] Testar rascunho no simulador (?fluxo=ID)
-- [ ] Bloco "Responder com IA" (depende da IA da fase 2)
+- [x] Bloco "Responder com IA" no editor e no motor. Possui caminhos para resposta, falta de fonte e falha. O teste automatizado exercita o caminho pelo simulador com assistente simulado.
 - [ ] Edição Oficial: webhook da Cloud API, envio, modelos de mensagem, cadastro do número
 
 ### Fase 4: campanhas, agenda e relatórios

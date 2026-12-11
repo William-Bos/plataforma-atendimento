@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, HTTPException
 from pydantic import Field, SecretStr, field_validator
 from sqlalchemy import select
@@ -5,7 +7,7 @@ from sqlalchemy import select
 from app.dependencias import Banco, Gestor
 from app.esquemas import Modelo
 from app.modelos import AssistenteIA
-from app.servicos import ia
+from app.servicos import assistentes, ia
 
 rotas = APIRouter(prefix="/api/assistentes-ia", tags=["assistentes de IA"])
 
@@ -36,12 +38,39 @@ class AssistenteSaida(Modelo):
 
 class PerguntaIA(Modelo):
     pergunta: str = Field(min_length=1, max_length=6000)
+    rascunho: bool = False
 
 
 class RespostaIA(Modelo):
     texto: str
     tokens_entrada: int | None
     tokens_saida: int | None
+    orientacoes: list[str]
+    fontes: list[str]
+
+
+class Orientacao(Modelo):
+    palavras: list[Annotated[str, Field(min_length=1, max_length=80)]] = Field(max_length=12)
+    instrucao: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("instrucao", mode="before")
+    @classmethod
+    def limpar_instrucao(cls, valor):
+        return valor.strip() if isinstance(valor, str) else valor
+
+    @field_validator("palavras")
+    @classmethod
+    def limpar_palavras(cls, valores):
+        return [valor.strip() for valor in valores if valor.strip()]
+
+
+class RascunhoOrientacoes(Modelo):
+    orientacoes: list[Orientacao] = Field(max_length=20)
+
+
+class OrientacoesSaida(Modelo):
+    rascunho: list[Orientacao]
+    publicadas: list[Orientacao]
 
 
 def _assistente(banco: Banco, id_assistente: int) -> AssistenteIA:
@@ -90,15 +119,42 @@ def remover(id_assistente: int, banco: Banco, _: Gestor) -> None:
     banco.commit()
 
 
+def _orientacoes(assistente: AssistenteIA) -> OrientacoesSaida:
+    return OrientacoesSaida(rascunho=assistente.orientacoes_rascunho, publicadas=assistente.orientacoes_publicadas)
+
+
+@rotas.get("/{id_assistente}/orientacoes")
+def orientacoes(id_assistente: int, banco: Banco, _: Gestor) -> OrientacoesSaida:
+    return _orientacoes(_assistente(banco, id_assistente))
+
+
+@rotas.put("/{id_assistente}/orientacoes")
+def salvar_orientacoes(
+    id_assistente: int, dados: RascunhoOrientacoes, banco: Banco, _: Gestor,
+) -> OrientacoesSaida:
+    assistente = _assistente(banco, id_assistente)
+    assistente.orientacoes_rascunho = [regra.model_dump() for regra in dados.orientacoes]
+    banco.commit()
+    return _orientacoes(assistente)
+
+
+@rotas.post("/{id_assistente}/orientacoes/publicar")
+def publicar_orientacoes(id_assistente: int, banco: Banco, _: Gestor) -> OrientacoesSaida:
+    assistente = banco.get(AssistenteIA, id_assistente, with_for_update=True)
+    if assistente is None:
+        raise HTTPException(404, "Assistente não encontrado")
+    assistente.orientacoes_publicadas = assistente.orientacoes_rascunho
+    banco.commit()
+    return _orientacoes(assistente)
+
+
 @rotas.post("/{id_assistente}/testar")
 def testar(id_assistente: int, dados: PerguntaIA, banco: Banco, _: Gestor) -> RespostaIA:
     pergunta = dados.pergunta.strip()
     if not pergunta:
         raise HTTPException(422, "Escreva uma pergunta para testar")
     assistente = _assistente(banco, id_assistente)
-    banco.expunge(assistente)
-    banco.rollback()
     try:
-        return RespostaIA.model_validate(ia.responder(assistente, pergunta))
+        return RespostaIA.model_validate(assistentes.responder(banco, assistente, pergunta, rascunho=dados.rascunho))
     except ia.ErroIA as erro:
         raise HTTPException(erro.status, str(erro)) from erro

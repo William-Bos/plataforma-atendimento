@@ -67,9 +67,27 @@ function Escolha({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: st
 
 function Campos({ tipo, dados, mudar }: { tipo: TipoBloco; dados: DadosBloco; mudar: (p: DadosBloco) => void }) {
   const { data: filas = [] } = useQuery({ queryKey: ["filas"], queryFn: () => api<Fila[]>("/filas"), enabled: tipo === "transferir_fila" });
+  const { data: assistentes = [], error: erroAssistentes } = useQuery({
+    queryKey: ["assistentes-ia"], queryFn: () => api<{ id: number; nome: string }[]>("/assistentes-ia"),
+    enabled: tipo === "responder_ia",
+  });
   switch (tipo) {
     case "mensagem":
       return <Texto rotulo="Texto" valor={dados.texto} aoMudar={(texto) => mudar({ texto })} dica={DICA} />;
+    case "responder_ia":
+      return (
+        <div className="space-y-3">
+          <Escolha rotulo="Assistente" valor={String(dados.assistente_id ?? "")}
+            opcoes={[["", "Selecione"], ...assistentes.map((assistente): [string, string] => [String(assistente.id), assistente.nome])]}
+            aoMudar={(valor) => mudar({ assistente_id: valor ? Number(valor) : null })} />
+          {erroAssistentes && <p className="text-xs text-red-600" role="alert">{erroAssistentes.message}</p>}
+          <Texto rotulo="Texto enviado à IA" valor={dados.pergunta} aoMudar={(pergunta) => mudar({ pergunta })} dica="Use {{mensagem}} para enviar a última mensagem do contato." />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={dados.exigir_fontes !== false} onChange={(evento) => mudar({ exigir_fontes: evento.target.checked })} />
+            Exigir fonte da base de conhecimento
+          </label>
+        </div>
+      );
     case "botoes":
       return (
         <>

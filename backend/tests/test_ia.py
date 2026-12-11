@@ -42,11 +42,26 @@ def test_assistente_cifra_chave_e_testa_apenas_como_gestor(cliente, gestor, monk
     assert cliente.get(ROTA, headers=ana["h"]).status_code == 403
     assert cliente.post(rota + "/testar", headers=ana["h"], json={"pergunta": "Oi"}).status_code == 403
     resposta = cliente.post(rota + "/testar", headers=gestor, json={"pergunta": "Oi"})
-    assert resposta.json() == {"texto": "Olá, como posso ajudar?", "tokensEntrada": 10, "tokensSaida": 6}
+    assert resposta.json() == {
+        "texto": "Olá, como posso ajudar?", "tokensEntrada": 10, "tokensSaida": 6, "orientacoes": [], "fontes": [],
+    }
     assert chamada == {
         "url": "https://api.groq.com/openai/v1/chat/completions",
         "autorizacao": "Bearer credencial-de-teste",
     }
+    caminho_orientacoes = rota + "/orientacoes"
+    instrucao = "Use o prazo da base de conhecimento."
+    assert cliente.put(caminho_orientacoes, headers=gestor, json={
+        "orientacoes": [{"palavras": ["entrega"], "instrucao": instrucao}],
+    }).status_code == 200
+    assert cliente.post(rota + "/testar", headers=gestor, json={"pergunta": "Qual a entrega?"}).json()["orientacoes"] == []
+    assert cliente.post(rota + "/testar", headers=gestor, json={
+        "pergunta": "Qual a entrega?", "rascunho": True,
+    }).json()["orientacoes"] == [instrucao]
+    assert cliente.post(caminho_orientacoes + "/publicar", headers=gestor).status_code == 200
+    assert cliente.post(
+        rota + "/testar", headers=gestor, json={"pergunta": "Como é a entrega?"},
+    ).json()["orientacoes"] == [instrucao]
     del dados["chave"]
     assert cliente.put(rota, headers=gestor, json=dados).json()["temChave"]
     dados["provedor"] = "openai_compativel"
