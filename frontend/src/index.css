@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+:root {
+  --cor: #5b5fd6;
+  /* Mola: passa um pouco do ponto e volta (curva de mola em linear()). */
+  --mola: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077 20.4%, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --mola-suave: linear(0, 0.06, 0.22 6%, 0.68 16%, 0.93 24%, 1.03 31%, 1.05 36%, 1.03 44%, 1 56%, 0.995 66%, 1);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #17182a;
+  background: #f6f6fb;
+}
+
+/* Tema "Índigo suave" (escolhido pelo William em 11/12/2026): neutros levemente lavanda e índigo suave.
+   A paleta é do produto, igual para todas as empresas. */
+@theme {
+  --color-marca: var(--cor);
+  --color-stone-50: #f6f6fb;
+  --color-stone-100: #eeeef7;
+  --color-stone-200: #e2e3f0;
+  --color-stone-300: #cbcde0;
+  --color-stone-400: #9a9db8;
+  --color-stone-500: #6c6f8c;
+  --color-stone-600: #4f5270;
+  --color-stone-700: #393b56;
+  --color-stone-800: #25273d;
+  --color-stone-900: #17182a;
+  --color-stone-950: #0c0d1a;
+}
+
+/* Mãozinha em tudo que clica; "proibido" no que está desligado. */
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  [role="tab"],
+  summary,
+  select:not(:disabled),
+  a[href],
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Filtros, abas e menu: ao passar o mouse só a cor muda, com uma transição longa e suave (sem pulo nem deslocamento). */
+[role="tab"],
+.item-menu {
+  transition:
+    background-color 600ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    color 600ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    box-shadow 600ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+[role="tab"]:not(.aba-deslizante)[aria-selected="false"]:hover {
+  background-color: color-mix(in srgb, var(--cor) 7%, transparent);
+  color: var(--cor);
+}
+[role="tab"]:not(.aba-deslizante):active {
+  transition-duration: 120ms;
+  background-color: color-mix(in srgb, var(--cor) 16%, transparent);
+}
+
+/* Movimento "dimensional": a pílula das abas e os indicadores do menu deslizam até o novo lugar,
+   com uma mola leve (passa um tiquinho e volta). Ao arrastar, seguem o dedo sem atraso. */
+.pilula-aba,
+.indicador-menu {
+  transition:
+    transform 480ms cubic-bezier(0.34, 1.35, 0.5, 1),
+    width 480ms cubic-bezier(0.34, 1.35, 0.5, 1),
+    height 480ms cubic-bezier(0.34, 1.35, 0.5, 1),
+    opacity 300ms ease,
+    box-shadow 200ms ease,
+    scale 200ms ease;
+}
+.pilula-aba.arrastando {
+  transition: box-shadow 200ms ease, scale 200ms ease;
+  scale: 1.04;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+  cursor: grabbing;
+}
+.indicador-sobre { transition-duration: 380ms, 380ms, 380ms, 300ms; }
+.item-menu:active { scale: 0.97; transition: scale 120ms ease, color 600ms ease; }
+.item-menu { transition: color 600ms cubic-bezier(0.25, 0.1, 0.25, 1), scale 220ms ease; }
+
+.campo {
+  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-marca focus:ring-2 focus:ring-marca/20;
+}
+.botao {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50;
+}
+.botao-leve {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50;
+}
+.rotulo {
+  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-stone-500;
+}
+
+/* ---- movimento e resposta ---- */
+/* Doherty: toda ação responde em menos de 400 ms; o toque dá retorno visual imediato (< 100 ms). */
+.botao,
+.botao-leve,
+.campo {
+  transition:
+    transform 90ms ease-out,
+    opacity 150ms,
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.botao:active:not(:disabled),
+.botao-leve:active:not(:disabled) {
+  transform: scale(0.97);
+}
+/* Fitts: alvos de clique com pelo menos 44 px de altura. */
+.botao,
+.botao-leve,
+.campo {
+  min-height: 2.75rem;
+}
+select.campo {
+  padding-right: 2rem;
+}
+
+.pulso-sucesso::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid #10b981;
+  animation: pulso 700ms ease-out 1;
+  pointer-events: none;
+}
+.pulso-sucesso svg {
+  animation: entra 280ms cubic-bezier(0.22, 1.4, 0.36, 1) 1;
+}
+@keyframes pulso {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+@keyframes entra {
+  from { transform: scale(0.4); opacity: 0; filter: blur(3px); }
+  to { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+/* Foco por etapas: o passo ativo é nítido; o resto fica em segundo plano. */
+.etapa-ativa { transition: opacity 220ms, filter 220ms, transform 220ms; }
+.etapa-inativa { opacity: 0.45; filter: blur(1.5px); pointer-events: none; }
+.surgir { animation: surgir 560ms var(--mola) 1; }
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.esqueleto { background: linear-gradient(90deg, #e2e3f0 25%, #f6f6fb 50%, #e2e3f0 75%); background-size: 200% 100%; animation: brilho 1.2s infinite; border-radius: 0.5rem; }
+@keyframes brilho { to { background-position: -200% 0; } }
+/* Fitts: botões só com ícone também ganham alvo de 40 px. */
+.alvo { display: inline-grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; border-radius: 0.5rem; }
+/* Foco por etapas: a janela entra nítida e o fundo fica desfocado. */
+.fundo-modal { animation: fundo 180ms ease-out 1; backdrop-filter: blur(3px); }
+@keyframes fundo { from { opacity: 0; } to { opacity: 1; } }
+/* Mensagem enviada aparece na hora (Doherty) e fica clara quando o servidor confirma. */
+.enviando { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* ---- modo escuro ----
+   As telas usam a escala "stone" e fundos brancos. No escuro, a escala é invertida pelas variáveis do Tailwind,
+   e os fundos claros coloridos viram tons escuros. Assim todas as telas mudam sem repetir "dark:" em cada classe. */
+.dark {
+  color-scheme: dark;
+  --cor: #7175ea;
+  color: #e5e6f1;
+  background: #0e0f1a;
+  --color-stone-50: #141526;
+  --color-stone-100: #1b1c31;
+  --color-stone-200: #26283f;
+  --color-stone-300: #363955;
+  --color-stone-400: #7a7d9c;
+  --color-stone-500: #9699b6;
+  --color-stone-600: #b7b9d0;
+  --color-stone-700: #d1d3e4;
+  --color-stone-800: #e5e6f1;
+  --color-stone-900: #f2f2f9;
+  --color-stone-950: #fafafe;
+  --color-amber-50: #2a2010;
+  --color-amber-100: #3b2c12;
+  --color-amber-200: #5c4316;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-emerald-50: #0f2a22;
+  --color-emerald-100: #12372c;
+  --color-emerald-700: #6ee7b7;
+  --color-red-50: #2d1414;
+  --color-red-100: #3f1a1a;
+  --color-red-200: #5c2323;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-blue-50: #12203a;
+  --color-blue-100: #172a4a;
+  --color-blue-700: #93c5fd;
+  --color-sky-100: #10283a;
+  --color-sky-700: #7dd3fc;
+  --color-violet-100: #251a3d;
+  --color-violet-700: #c4b5fd;
+}
+.dark .bg-white,
+.dark .hover\:bg-white:hover { background-color: #131424; }
+.dark .shadow-sm, .dark .shadow-lg, .dark .shadow-xl { --tw-shadow-color: rgb(0 0 0 / 0.5); }
+.dark .esqueleto { background: linear-gradient(90deg, #1b1c31 25%, #26283f 50%, #1b1c31 75%); background-size: 200% 100%; }
+.dark .bg-stone-900\/40 { background-color: rgb(0 0 0 / 0.6); }
+
+/* ---- movimento com peso (mola) e microinterações ---- */
+/* Botão magnético: --mx/--my vêm de lib/movimento.ts; volta ao centro com mola. */
+.botao {
+  translate: var(--mx, 0) var(--my, 0);
+  transition: translate 500ms var(--mola-suave), transform 140ms ease, opacity 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+}
+/* Cartões clicáveis têm peso: sobem de leve ao passar o mouse e afundam ao clicar. */
+button.rounded-xl, a.rounded-xl {
+  transition: translate 450ms var(--mola-suave), scale 180ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+button.rounded-xl:not(:disabled):hover, a.rounded-xl:hover { translate: 0 -2px; box-shadow: 0 8px 20px -12px rgb(20 20 50 / 0.25); }
+button.rounded-xl:not(:disabled):active, a.rounded-xl:active { scale: 0.985; }
+/* Janela: entra crescendo com mola; sai descendo; ao arrastar segue o dedo e volta com mola se soltar cedo. */
+.janela-modal { animation: janela-entra 560ms var(--mola) 1; transition: transform 450ms var(--mola-suave); }
+.janela-modal.arrastando { transition: none; }
+.janela-modal.saindo { animation: janela-sai 220ms ease-in forwards; }
+.fundo-modal.saindo { animation: fundo 220ms ease-in reverse forwards; }
+@keyframes janela-entra { from { opacity: 0; transform: translateY(16px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes janela-sai { to { opacity: 0; transform: translateY(40px) scale(0.97); } }
+/* Contador que estica quando o número muda. */
+.contador-esticar { animation: esticar 520ms var(--mola) 1; transform-origin: center; }
+@keyframes esticar { 0% { transform: scaleX(1); } 25% { transform: scaleX(1.45) scaleY(0.85); } 100% { transform: none; } }
+/* Segurar para confirmar: a barra enche no tempo pedido; soltando antes, volta com mola. */
+.segurar-barra { transform: scaleX(0); transform-origin: left; transition: transform 400ms var(--mola-suave); }
+.segurar.segurando .segurar-barra { transform: scaleX(1); transition: transform var(--tempo, 1200ms) linear; }
+.segurar.segurando { scale: 0.98; }
+/* Revelação por rolagem: o item aparece quando entra na tela. */
+@supports (animation-timeline: view()) {
+  .revelar { animation: revelar linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  @keyframes revelar { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+}
+/* Troca de telas (View Transitions): o menu fica parado e o conteúdo desliza e aparece. */
+.barra-lateral { view-transition-name: menu; }
+.conteudo-tela { view-transition-name: conteudo; }
+::view-transition-old(conteudo) { animation: tela-sai 160ms ease-in both; }
+::view-transition-new(conteudo) { animation: tela-entra 420ms var(--mola-suave) both; }
+@keyframes tela-sai { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes tela-entra { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .botao, button.rounded-xl, a.rounded-xl { translate: none !important; }
+}

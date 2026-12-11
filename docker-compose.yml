@@ -1,0 +1,133 @@
+# Sobe a plataforma completa. Em produção, use o instalar.sh (gera o .env e liga o HTTPS).
+services:
+  banco:
+    build: ./banco
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: plataforma
+      POSTGRES_USER: plataforma
+      POSTGRES_PASSWORD: ${SENHA_BANCO:-troque-esta-senha}
+    volumes:
+      - dados_banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plataforma"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://plataforma:${SENHA_BANCO:-troque-esta-senha}@banco:5432/plataforma
+      ORIGENS_CORS: https://${DOMINIO:-localhost}
+      CONECTA_URL: http://conecta:3000
+      CONECTA_TOKEN: ${CONECTA_TOKEN:-}
+      REDIS_URL: redis://redis:6379
+      TAREFAS_NA_API: "false"
+      IA_CHAVE_CRIPTOGRAFIA: ${IA_CHAVE_CRIPTOGRAFIA:-}
+      IA_OPENAI_URL: ${IA_OPENAI_URL:-https://api.openai.com/v1}
+      IA_OLLAMA_URL: ${IA_OLLAMA_URL:-}
+      LICENCA_INSTALACAO: ${LICENCA_INSTALACAO:-}
+      LICENCA_CHAVE_PUBLICA: ${LICENCA_CHAVE_PUBLICA:-}
+      SITES_CONHECIMENTO: ${SITES_CONHECIMENTO:-}
+      IA_EMBEDDINGS_URL: ${IA_EMBEDDINGS_URL:-}
+      IA_EMBEDDINGS_MODELO: ${IA_EMBEDDINGS_MODELO:-}
+      IA_EMBEDDINGS_CHAVE: ${IA_EMBEDDINGS_CHAVE:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_GRAPH_VERSAO: ${META_GRAPH_VERSAO:-v26.0}
+      INTEGRACOES_ORIGENS: ${INTEGRACOES_ORIGENS:-}
+      CODIGO_INSTALACAO: ${CODIGO_INSTALACAO:-}
+    networks: [default, avisos]
+    depends_on:
+      banco:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/saude', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  trabalhador:
+    build: ./backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.trabalhador"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://plataforma:${SENHA_BANCO:-troque-esta-senha}@banco:5432/plataforma
+      CONECTA_URL: http://conecta:3000
+      CONECTA_TOKEN: ${CONECTA_TOKEN:-}
+      REDIS_URL: redis://redis:6379
+      LICENCA_INSTALACAO: ${LICENCA_INSTALACAO:-}
+      LICENCA_CHAVE_PUBLICA: ${LICENCA_CHAVE_PUBLICA:-}
+      IA_EMBEDDINGS_URL: ${IA_EMBEDDINGS_URL:-}
+      IA_EMBEDDINGS_MODELO: ${IA_EMBEDDINGS_MODELO:-}
+      IA_EMBEDDINGS_CHAVE: ${IA_EMBEDDINGS_CHAVE:-}
+      IA_CHAVE_CRIPTOGRAFIA: ${IA_CHAVE_CRIPTOGRAFIA:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_GRAPH_VERSAO: ${META_GRAPH_VERSAO:-v26.0}
+      INTEGRACOES_ORIGENS: ${INTEGRACOES_ORIGENS:-}
+    networks: [default, avisos]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [avisos]
+
+  painel:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${PORTA_PAINEL:-8080}:80"
+
+  conecta:
+    build: ./conecta
+    profiles: [conecta]
+    restart: unless-stopped
+    environment:
+      CONECTA_TOKEN: ${CONECTA_TOKEN:-}
+    volumes:
+      - sessao_conecta:/sessao
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    profiles: [producao]
+    entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+    environment:
+      PGHOST: banco
+      PGDATABASE: plataforma
+      PGUSER: plataforma
+      PGPASSWORD: ${SENHA_BANCO:-troque-esta-senha}
+      PGCONNECT_TIMEOUT: "5"
+    volumes:
+      - ./scripts/backup.sh:/usr/local/bin/backup.sh:ro
+      - backups_banco:/backups
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: [producao]
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to painel:80
+    volumes:
+      - dados_caddy:/data
+    depends_on: [painel]
+
+volumes:
+  dados_banco:
+  dados_caddy:
+  sessao_conecta:
+  backups_banco:
+
+networks:
+  avisos:
+    internal: true
