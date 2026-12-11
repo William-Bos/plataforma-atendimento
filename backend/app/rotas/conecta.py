@@ -2,13 +2,13 @@ from hmac import compare_digest
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
 from app.canais import conecta
 from app.config import configuracao
-from app.dependencias import Banco, Gestor
+from app.dependencias import Banco, Gestor, Logado
 from app.modelos import Canal, Empresa, TipoCanal
 from app.servicos.atendimento import Atendimento
 
@@ -23,8 +23,12 @@ class EntradaConecta(BaseModel):
     texto: str = Field(min_length=1, max_length=65536)
 
 
-@rotas.get("/estado")
-def estado(_: Gestor) -> dict:
+class AjustesConecta(BaseModel):
+    digitando: bool
+    intervalo: int = Field(ge=0, le=60)
+
+
+def _estado() -> dict:
     if not conecta.configurado():
         return {"estado": "indisponivel"}
     try:
@@ -33,11 +37,40 @@ def estado(_: Gestor) -> dict:
         return {"estado": "fora_do_ar"}
 
 
+@rotas.get("/estado")
+def estado(resposta: Response, _: Gestor) -> dict:
+    resposta.headers["Cache-Control"] = "no-store"
+    return _estado()
+
+
+@rotas.get("/estado-atendimento")
+def estado_atendimento(banco: Banco, _: Logado) -> dict:
+    canal_ativo = banco.scalar(select(Canal.id).where(Canal.tipo == TipoCanal.CONECTA, Canal.ativo))
+    estado = _estado() if canal_ativo else {"estado": "indisponivel"}
+    return {"estado": estado["estado"]}
+
+
+@rotas.get("/ajustes")
+def ajustes(banco: Banco, _: Gestor) -> AjustesConecta:
+    empresa = Atendimento(banco).empresa()
+    return AjustesConecta(digitando=empresa.conecta_digitando, intervalo=empresa.conecta_intervalo)
+
+
+@rotas.put("/ajustes")
+def salvar_ajustes(dados: AjustesConecta, banco: Banco, _: Gestor) -> AjustesConecta:
+    empresa = Atendimento(banco).empresa()
+    empresa.conecta_digitando = dados.digitando
+    empresa.conecta_intervalo = dados.intervalo
+    banco.commit()
+    return dados
+
+
 @rotas.post("/parear")
-def parear(banco: Banco, _: Gestor) -> dict:
+def parear(resposta: Response, banco: Banco, _: Gestor) -> dict:
     if not conecta.configurado():
         raise HTTPException(409, "Conecta está indisponível nesta instalação")
     canal = banco.scalar(select(Canal).where(Canal.tipo == TipoCanal.CONECTA))
+    resposta.headers["Cache-Control"] = "no-store"
     try:
         return conecta.chamar("POST", "/parear", json={"conta": canal.numero if canal else None})
     except httpx.HTTPError as erro:

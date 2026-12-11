@@ -146,7 +146,45 @@ function WhatsApp() {
         </div>
       )}
       {(parear.error || error) && <p className="text-sm text-red-600">{(parear.error || error)?.message}</p>}
+      {data && <AjustesWhatsApp />}
     </section>
+  );
+}
+
+type AjustesConecta = { digitando: boolean; intervalo: number };
+
+function AjustesWhatsApp() {
+  const cliente = useQueryClient();
+  const { data, error } = useQuery({
+    queryKey: ["ajustes-conecta"],
+    queryFn: () => api<AjustesConecta>("/conecta/ajustes"),
+  });
+  const salvar = useMutation({
+    mutationFn: (corpo: AjustesConecta) => api<AjustesConecta>("/conecta/ajustes", { metodo: "PUT", corpo }),
+    onSuccess: (ajustes) => cliente.setQueryData(["ajustes-conecta"], ajustes),
+  });
+  if (error) return <p role="alert" className="text-sm text-red-600">{error.message}</p>;
+  if (!data) return null;
+  return (
+    <form className="space-y-3 border-t border-stone-200 pt-4" onSubmit={(evento) => {
+      evento.preventDefault();
+      const campos = new FormData(evento.currentTarget);
+      salvar.mutate({ digitando: campos.has("digitando"), intervalo: Number(campos.get("intervalo")) });
+    }}>
+      <label className="flex items-center gap-2 text-sm">
+        <input name="digitando" type="checkbox" defaultChecked={data.digitando} />
+        Mostrar “digitando…” antes de enviar
+      </label>
+      <label className="block">
+        <span className="rotulo">Intervalo mínimo entre envios (segundos)</span>
+        <input name="intervalo" type="number" min={0} max={60} required defaultValue={data.intervalo} className="campo w-28" />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="botao-leve" disabled={salvar.isPending}>Salvar envio</button>
+        {salvar.isSuccess && <span className="text-sm text-emerald-700" role="status">Salvo.</span>}
+        {salvar.error && <span className="text-sm text-red-600" role="alert">{salvar.error.message}</span>}
+      </div>
+    </form>
   );
 }
 

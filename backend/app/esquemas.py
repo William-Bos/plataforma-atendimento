@@ -119,6 +119,7 @@ class MensagemSaida(Modelo):
     usuario_id: int | None
     autor: str | None = None
     opcoes: list | None
+    envio_pendente: bool | None = None
     criada_em: datetime
 
 

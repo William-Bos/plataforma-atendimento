@@ -132,12 +132,24 @@ async function ler(requisicao) {
 }
 
 async function enviar(dados) {
-  const { id, telefone: destino, texto, opcoes } = dados;
+  const { id, telefone: destino, texto, opcoes, digitando } = dados;
   const linhas = (opcoes ?? []).map(({ texto: rotulo }, i) => `${i + 1}. ${rotulo}`);
   const faltantes = linhas.filter((linha) => !texto.split("\n").includes(linha));
   const mensagem = [texto, ...faltantes].join("\n");
-  await conexao.sendMessage(`${destino}@s.whatsapp.net`, { text: mensagem }, {
-    messageId: hash(`conecta:${conta}:${id}`).toString("hex").slice(0, 32).toUpperCase(),
+  const jid = `${destino}@s.whatsapp.net`;
+  const atual = conexao;
+  if (digitando) {
+    try {
+      await atual.sendPresenceUpdate("composing", jid);
+      await esperar(800);
+      await atual.sendPresenceUpdate("paused", jid);
+    } catch {
+      // Falha de presença não impede o envio do texto.
+    }
+  }
+  if (atual !== conexao || estado !== "conectado") throw new Error("Número desconectado");
+  await atual.sendMessage(jid, { text: mensagem }, {
+    messageId: hash(`conecta:${dados.conta}:${id}`).toString("hex").slice(0, 32).toUpperCase(),
   });
 }
 

@@ -34,7 +34,7 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [x] Modo teste: lista de números que a plataforma atende (os outros são ignorados). Configurações > Modo teste; `Atendimento.pode_receber`; o simulador ignora o modo teste
 - [x] Primeira entrega da Conecta no código: painel de pareamento, sessão persistente, reconexão, entrada e saída de texto pelo atendimento existente, fila de saída persistente e deduplicação de entrada. Geração do QR Code confirmada em Docker.
 - [ ] Validar com um celular real: ler o QR Code, trocar mensagens com número liberado, conferir que outro número é ignorado e repetir após reiniciar o serviço.
-- [ ] Completar a Conecta: alerta de queda no painel de atendimento, "digitando…" e intervalo configurável.
+- [x] Operação da Conecta no código: alerta de queda no atendimento, indicação de envio na fila, "digitando…" e intervalo configuráveis pela gestão. O teste com celular inclui essas opções.
 - [ ] Redis e trabalhador de tarefas (hoje as esperas das automações rodam num laço dentro da API)
 - [ ] Assistentes de IA: prompt, tom, modelo, chave por empresa (`ProvedorIA`: Groq, OpenAI compatível, Ollama)
 - [ ] Base de conhecimento (FAQ, documentos, site) com busca em português + pgvector

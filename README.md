@@ -43,6 +43,8 @@ No painel do gestor, salve a lista em **Configurações → Modo teste** antes d
 
 Envie uma mensagem de texto de um número autorizado, veja a conversa no painel e responda por lá. Confirme que um número fora da lista é ignorado. Rode `docker compose --profile conecta restart conecta` e verifique se o painel volta a mostrar **Conectado** com a sessão existente. A sessão fica no volume `sessao_conecta`.
 
+Em **Configurações → WhatsApp**, o gestor pode ativar a presença “digitando…” e mudar o intervalo entre envios. Se a conexão cair, o atendimento mostra um aviso. Respostas na fila exibem **Aguardando envio** até o serviço despachar a mensagem.
+
 ## Telas
 
 | | |

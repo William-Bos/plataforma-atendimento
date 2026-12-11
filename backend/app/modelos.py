@@ -60,6 +60,8 @@ class Empresa(Base):
     # modo teste: nos canais reais, só os números da lista falam com a plataforma
     modo_teste: Mapped[bool] = mapped_column(Boolean, default=False)
     numeros_teste: Mapped[list[str]] = mapped_column(JSON, default=list)
+    conecta_digitando: Mapped[bool] = mapped_column(Boolean, default=False)
+    conecta_intervalo: Mapped[int] = mapped_column(Integer, default=1)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 
@@ -201,6 +203,7 @@ class Mensagem(Base):
     opcoes: Mapped[list | None] = mapped_column(JSON)
     id_externo: Mapped[str | None] = mapped_column(String(220), unique=True)
     envio_pendente: Mapped[bool | None] = mapped_column(Boolean, index=True)
+    enviada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
     usuario: Mapped[Usuario | None] = relationship()

@@ -32,7 +32,8 @@ async def _laco_de_esperas() -> None:
 async def _laco_de_envios() -> None:
     while True:
         try:
-            await asyncio.to_thread(enviar_pendentes)
+            if await asyncio.to_thread(enviar_pendentes):
+                central.publicar({"tipo": "mensagem"})
         except httpx.HTTPError:
             await asyncio.sleep(5)
         await asyncio.sleep(1)

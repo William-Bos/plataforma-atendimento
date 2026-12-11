@@ -68,6 +68,7 @@ export interface Mensagem {
   usuarioId: number | null;
   autor: string | null;
   opcoes: { id: string; texto: string }[] | null;
+  envioPendente: boolean | null;
   criadaEm: string;
 }
 

@@ -35,62 +35,74 @@ export default function AtendimentoPage() {
     queryFn: () => api<Conversa[]>(`/conversas?caixa=${caixa}&busca=${encodeURIComponent(busca)}`),
   });
   const { data: filas = [] } = useQuery({ queryKey: ["filas"], queryFn: () => api<Fila[]>("/filas") });
+  const { data: whatsapp } = useQuery({
+    queryKey: ["whatsapp-atendimento"],
+    queryFn: () => api<{ estado: string }>("/conecta/estado-atendimento"),
+    refetchInterval: 5000,
+  });
   const naFila = filas.reduce((t, f) => t + f.esperando, 0);
   const selecionada = id ? Number(id) : null;
 
   return (
-    <div className="flex h-full">
-      <section className="flex w-80 shrink-0 flex-col border-r border-stone-200 bg-white">
-        <div className="space-y-3 border-b border-stone-200 p-4">
-          <div className="flex items-center gap-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">
-            <Icone nome="busca" className="h-4 w-4 text-stone-400" />
-            <input className="flex-1 bg-transparent outline-none" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {CAIXAS.filter((c) => c.id !== "bot" || usuario?.perfil === "GESTOR").map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setCaixa(c.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${caixa === c.id ? "bg-marca text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
-              >
-                {c.nome}
-                {c.id === "fila" && naFila > 0 && ` (${naFila})`}
-              </button>
-            ))}
-          </div>
-        </div>
-        <ul className="flex-1 overflow-auto">
-          {conversas.length === 0 && <li className="p-6 text-center text-sm text-stone-400">Nenhuma conversa aqui.</li>}
-          {conversas.map((c) => (
-            <li key={c.id}>
-              <button
-                onClick={() => navegar(`/conversas/${c.id}`)}
-                className={`flex w-full gap-3 border-b border-stone-100 px-4 py-3 text-left hover:bg-stone-50 ${selecionada === c.id ? "bg-marca/5" : ""}`}
-              >
-                <Avatar nome={c.contato.nome} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-medium">{c.contato.nome}</span>
-                    <span className="shrink-0 text-xs text-stone-400">{quando(c.ultimaMensagemEm)}</span>
-                  </div>
-                  <p className="truncate text-xs text-stone-500">{c.ultimaMensagem}</p>
-                  <div className="mt-1 flex items-center gap-1.5 text-[11px]">
-                    {c.fila && <span className="rounded bg-stone-100 px-1.5 text-stone-600">{c.fila}</span>}
-                    {c.estado === "FILA" && <span className="text-amber-700">espera {esperaDesde(c.entrouNaFilaEm)}</span>}
-                    {c.estado === "HUMANO" && caixa !== "minhas" && <span className="text-stone-500">{c.atendente}</span>}
-                    {c.naoLidas > 0 && <span className="ml-auto rounded-full bg-marca px-1.5 text-white">{c.naoLidas}</span>}
-                  </div>
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {selecionada ? (
-        <PainelConversa key={selecionada} conversaId={selecionada} />
-      ) : (
-        <div className="grid flex-1 place-items-center text-sm text-stone-400">Escolha uma conversa para ver as mensagens.</div>
+    <div className="flex h-full min-h-0 flex-col">
+      {whatsapp && whatsapp.estado !== "conectado" && whatsapp.estado !== "indisponivel" && (
+        <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          A conexão com o WhatsApp está indisponível. As respostas aguardam o retorno do canal.
+        </p>
       )}
+      <div className="flex min-h-0 flex-1">
+        <section className="flex w-80 shrink-0 flex-col border-r border-stone-200 bg-white">
+          <div className="space-y-3 border-b border-stone-200 p-4">
+            <div className="flex items-center gap-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">
+              <Icone nome="busca" className="h-4 w-4 text-stone-400" />
+              <input className="flex-1 bg-transparent outline-none" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {CAIXAS.filter((c) => c.id !== "bot" || usuario?.perfil === "GESTOR").map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setCaixa(c.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${caixa === c.id ? "bg-marca text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
+                >
+                  {c.nome}
+                  {c.id === "fila" && naFila > 0 && ` (${naFila})`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="flex-1 overflow-auto">
+            {conversas.length === 0 && <li className="p-6 text-center text-sm text-stone-400">Nenhuma conversa aqui.</li>}
+            {conversas.map((c) => (
+              <li key={c.id}>
+                <button
+                  onClick={() => navegar(`/conversas/${c.id}`)}
+                  className={`flex w-full gap-3 border-b border-stone-100 px-4 py-3 text-left hover:bg-stone-50 ${selecionada === c.id ? "bg-marca/5" : ""}`}
+                >
+                  <Avatar nome={c.contato.nome} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-sm font-medium">{c.contato.nome}</span>
+                      <span className="shrink-0 text-xs text-stone-400">{quando(c.ultimaMensagemEm)}</span>
+                    </div>
+                    <p className="truncate text-xs text-stone-500">{c.ultimaMensagem}</p>
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px]">
+                      {c.fila && <span className="rounded bg-stone-100 px-1.5 text-stone-600">{c.fila}</span>}
+                      {c.estado === "FILA" && <span className="text-amber-700">espera {esperaDesde(c.entrouNaFilaEm)}</span>}
+                      {c.estado === "HUMANO" && caixa !== "minhas" && <span className="text-stone-500">{c.atendente}</span>}
+                      {c.naoLidas > 0 && <span className="ml-auto rounded-full bg-marca px-1.5 text-white">{c.naoLidas}</span>}
+                    </div>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {selecionada ? (
+          <PainelConversa key={selecionada} conversaId={selecionada} />
+        ) : (
+          <div className="grid flex-1 place-items-center text-sm text-stone-400">Escolha uma conversa para ver as mensagens.</div>
+        )}
+      </div>
     </div>
   );
 }
@@ -212,7 +224,9 @@ function Balao({ m }: { m: Mensagem }) {
             ))}
           </div>
         )}
-        <p className="mt-1 text-right text-[10px] text-stone-400">{hora(m.criadaEm)}</p>
+        <p className="mt-1 text-right text-xs text-stone-500">
+          {m.envioPendente && "Aguardando envio · "}{hora(m.criadaEm)}
+        </p>
       </div>
     </div>
   );
