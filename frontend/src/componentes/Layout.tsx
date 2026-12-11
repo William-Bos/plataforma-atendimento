@@ -88,7 +88,7 @@ export default function Layout() {
               <p className="text-xs text-stone-500">{usuario.perfil === "GESTOR" ? "Administrador" : (usuario.papelNome ?? "Atendimento")}</p>
             </div>
             </NavLink>
-            <button onClick={sair} className="rounded p-1 text-stone-400 hover:bg-stone-100" title="Sair">
+            <button onClick={sair} className="alvo text-stone-400 hover:bg-stone-100" title="Sair" aria-label="Sair">
               <Icone nome="sair" className="h-4 w-4" />
             </button>
           </div>

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Confirmado from "./Confirmado";
 import { api } from "../lib/api";
 
 export default function MemoriaContatoIA({ conversaId }: { conversaId: number }) {
@@ -23,7 +24,7 @@ export default function MemoriaContatoIA({ conversaId }: { conversaId: number })
           placeholder="Informações úteis para os próximos atendimentos deste contato" />
       </label>
       <button className="botao-leve" disabled={salvar.isPending}>Salvar memória</button>
-      {salvar.isSuccess && <p className="text-xs text-emerald-700" role="status">Memória salva.</p>}
+      {salvar.isSuccess && <Confirmado texto="Memória salva." />}
       {salvar.error && <p className="text-xs text-red-600" role="alert">{salvar.error.message}</p>}
     </form>
   );

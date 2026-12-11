@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Confirmado from "../componentes/Confirmado";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -113,7 +114,7 @@ export default function CampanhasPage() {
           </div>
         )}
         <button className="botao" disabled={!previa.data?.importados || !confirmada || salvar.isPending}>Salvar rascunho</button>
-        {salvar.isSuccess && <p className="text-sm text-emerald-700" role="status">Rascunho salvo.</p>}
+        {salvar.isSuccess && <Confirmado texto="Rascunho salvo." />}
         {(erroCanais || erroModelos || previa.error || salvar.error || erroArquivo) && (
           <p className="text-sm text-red-600" role="alert">{(erroCanais || erroModelos || previa.error || salvar.error)?.message || erroArquivo}</p>
         )}

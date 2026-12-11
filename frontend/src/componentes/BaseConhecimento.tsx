@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Confirmado from "./Confirmado";
+import Esqueleto from "./Esqueleto";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import Modal from "./Modal";
@@ -42,7 +44,7 @@ export default function BaseConhecimento() {
         </select>
       </label>
       {(erroFontes || detalhe.error) && <p className="text-sm text-red-600" role="alert">{(erroFontes || detalhe.error)?.message}</p>}
-      {id && detalhe.isPending && <p className="text-sm text-stone-500" role="status">Carregando fonte…</p>}
+      {id && detalhe.isPending && <Esqueleto rotulo="Carregando fonte" />}
       {(id === null || detalhe.data) && <EditorFonte key={id ?? "nova"} fonte={detalhe.data} aoSalvar={atualizar} />}
       <form className="space-y-3 border-t border-stone-200 pt-4" onSubmit={(evento) => {
         evento.preventDefault();
@@ -138,7 +140,7 @@ function EditorFonte({ fonte, aoSalvar }: { fonte?: FonteDetalhe; aoSalvar: (id:
         <div className="flex flex-wrap items-center gap-3">
           <button className="botao" disabled={salvar.isPending}>{tipo === "site" ? "Importar página" : "Salvar fonte"}</button>
           {fonte && <button type="button" className="botao-leve" onClick={() => setConfirmar(true)}>Remover</button>}
-          {salvar.isSuccess && <span className="text-sm text-emerald-700" role="status">Fonte salva.</span>}
+          {salvar.isSuccess && <Confirmado texto="Fonte salva." />}
         </div>
         {(salvar.error || erroArquivo) && <p role="alert" className="text-sm text-red-600">{salvar.error?.message || erroArquivo}</p>}
       </form>

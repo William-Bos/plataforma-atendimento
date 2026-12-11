@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Confirmado from "./Confirmado";
 import { api } from "../lib/api";
 
 type Dados = { disponivel: boolean; numeroId: string | null; contaId: string | null; temToken: boolean };
@@ -44,7 +45,7 @@ export default function WhatsAppOficial() {
             autoComplete="new-password" placeholder={data.temToken ? "Token salvo" : undefined} />
         </label>
         <button className="botao" disabled={salvar.isPending}>Salvar conexão Oficial</button>
-        {salvar.isSuccess && <p className="text-sm text-emerald-700" role="status">Configuração salva.</p>}
+        {salvar.isSuccess && <Confirmado texto="Configuração salva." />}
         {salvar.error && <p className="text-sm text-red-600" role="alert">{salvar.error.message}</p>}
       </form>
     </section>

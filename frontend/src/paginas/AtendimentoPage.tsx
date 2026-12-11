@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Avatar from "../componentes/Avatar";
+import Confirmado from "../componentes/Confirmado";
 import CopilotoIA from "../componentes/CopilotoIA";
+import Elastico from "../componentes/Elastico";
 import Icone from "../componentes/Icone";
+import IconeTroca from "../componentes/IconeTroca";
 import MemoriaContatoIA from "../componentes/MemoriaContatoIA";
 import ModeloWhatsApp from "../componentes/ModeloWhatsApp";
 import Modal from "../componentes/Modal";
@@ -74,7 +77,8 @@ export default function AtendimentoPage() {
               ))}
             </div>
           </div>
-          <ul className="flex-1 overflow-auto">
+          <Elastico principal={false} className="flex-1 overflow-auto">
+          <ul>
             {conversas.length === 0 && <li className="p-6 text-center text-sm text-stone-400">Nenhuma conversa aqui.</li>}
             {conversas.map((c) => (
               <li key={c.id}>
@@ -100,6 +104,7 @@ export default function AtendimentoPage() {
               </li>
             ))}
           </ul>
+          </Elastico>
         </section>
         {selecionada ? (
           <PainelConversa key={selecionada} conversaId={selecionada} />
@@ -172,23 +177,31 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
               Assumir
             </button>
           )}
+          {/* Hick: uma ação principal à vista; as demais ficam em "Mais" */}
           {aberta && podeMexer && (
-            <>
-              <button className="botao-leve" onClick={() => setTransferindo(true)}>
-                Transferir
-              </button>
-              {conversa.estado !== "BOT" && (
-                <button className="botao-leve" onClick={() => acao.mutate("devolver")}>
-                  Devolver ao bot
-                </button>
-              )}
-              <button className="botao-leve" onClick={() => acao.mutate("encerrar")}>
-                Encerrar
-              </button>
-            </>
+            <button className="botao-leve" onClick={() => setTransferindo(true)}>
+              Transferir
+            </button>
           )}
-          {minha && conversa.canalTipo === "OFICIAL" && (
-            <button className="botao-leve" onClick={() => setModeloWhatsApp(true)}>Modelo do WhatsApp</button>
+          {aberta && podeMexer && (
+            <details className="relative">
+              <summary className="botao-leve cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Mais ações">Mais</summary>
+              <div className="surgir absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg" onClick={(e) => e.currentTarget.parentElement?.removeAttribute("open")}>
+                {minha && conversa.canalTipo === "OFICIAL" && (
+                  <button className="block w-full px-4 py-2.5 text-left text-sm hover:bg-stone-50" onClick={() => setModeloWhatsApp(true)}>
+                    Modelo do WhatsApp
+                  </button>
+                )}
+                {conversa.estado !== "BOT" && (
+                  <button className="block w-full px-4 py-2.5 text-left text-sm hover:bg-stone-50" onClick={() => acao.mutate("devolver")}>
+                    Devolver ao bot
+                  </button>
+                )}
+                <button className="block w-full px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50" onClick={() => acao.mutate("encerrar")}>
+                  Encerrar conversa
+                </button>
+              </div>
+            </details>
           )}
         </header>
         {erro && <p className="bg-red-50 px-5 py-2 text-sm text-red-700">{erro}</p>}
@@ -199,12 +212,14 @@ function PainelConversa({ conversaId }: { conversaId: number }) {
             <div className="max-w-xl pt-3"><MemoriaContatoIA conversaId={conversaId} /></div>
           </details>
         )}
-        <div className="flex-1 space-y-2 overflow-auto bg-stone-50 px-6 py-4">
-          {mensagens.map((m) => (
-            <Balao key={m.id} m={m} conversaId={podeMexer ? conversaId : undefined} />
-          ))}
-          <div ref={fim} />
-        </div>
+        <Elastico principal={false} className="flex-1 overflow-auto bg-stone-50">
+          <div className="space-y-2 px-6 py-4">
+            {mensagens.map((m) => (
+              <Balao key={m.id} m={m} conversaId={podeMexer && m.id > 0 ? conversaId : undefined} />
+            ))}
+            <div ref={fim} />
+          </div>
+        </Elastico>
         {aberta && podeMexer && <Compositor conversaId={conversaId} podeResponder={minha} rascunhoIA={rascunhoIA} />}
       </section>
       <PainelContato contato={conversa.contato} />
@@ -230,9 +245,9 @@ function Balao({ m, conversaId }: { m: Mensagem; conversaId?: number }) {
   const doContato = m.tipo === "ENTRADA";
   const nota = m.tipo === "NOTA";
   const autor = nota ? `Nota de ${m.autor}` : m.origem === "bot" ? "Bot" : m.origem === "ia" ? "IA" : m.autor;
-  const entrega = m.envioPendente ? "Aguardando envio" : m.entrega ? STATUS_ENTREGA[m.entrega] : null;
+  const entrega = m.id < 0 ? "Enviando…" : m.envioPendente ? "Aguardando envio" : m.entrega ? STATUS_ENTREGA[m.entrega] : null;
   return (
-    <div className={`flex ${doContato ? "justify-start" : "justify-end"}`}>
+    <div className={`flex ${doContato ? "justify-start" : "justify-end"} ${m.id < 0 ? "enviando" : "surgir"}`}>
       <div
         className={`max-w-[70%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
           nota ? "border border-amber-200 bg-amber-50" : doContato ? "bg-white" : "bg-marca/10"
@@ -269,13 +284,13 @@ function AvaliacaoResposta({ conversaId, mensagem }: { conversaId: number; mensa
     <div className="mt-1 flex flex-wrap items-center justify-end gap-2 text-xs">
       {mensagem.origem === "ia" ? (
         <>
-          <button aria-label="Resposta útil" className="rounded px-1 hover:bg-white" disabled={avaliar.isPending} onClick={() => avaliar.mutate("util")}>👍</button>
-          <button aria-label="Resposta precisa de revisão" className="rounded px-1 hover:bg-white" disabled={avaliar.isPending} onClick={() => avaliar.mutate("nao_util")}>👎</button>
+          <button aria-label="Resposta útil" className="alvo hover:bg-white" disabled={avaliar.isPending} onClick={() => avaliar.mutate("util")}>👍</button>
+          <button aria-label="Resposta precisa de revisão" className="alvo hover:bg-white" disabled={avaliar.isPending} onClick={() => avaliar.mutate("nao_util")}>👎</button>
         </>
       ) : (
         <button className="text-stone-600 underline" disabled={avaliar.isPending} onClick={() => avaliar.mutate("equipe")}>Sugerir para a IA</button>
       )}
-      {avaliar.isSuccess && <span className="text-stone-600" role="status">Enviado para revisão</span>}
+      {avaliar.isSuccess && <Confirmado texto="Enviado para revisão" />}
       {avaliar.error && <span className="text-red-600" role="alert">{avaliar.error.message}</span>}
     </div>
   );
@@ -303,14 +318,30 @@ function Compositor({ conversaId, podeResponder, rascunhoIA }: {
     setModoNota(false);
   }, [rascunhoIA]);
 
+  const { usuario } = useSessao();
+  const [enviado, setEnviado] = useState(false);
   const enviar = useMutation({
     mutationFn: ({ texto, nota }: { texto: string; nota: boolean }) =>
       api(`/conversas/${conversaId}/${nota ? "notas" : "responder"}`, { corpo: { texto } }),
-    onSuccess: (_, dados) => {
-      if (dados.nota) setTextoNota("");
+    // Doherty: a mensagem aparece na hora; o servidor confirma em seguida
+    onMutate: ({ texto, nota }) => {
+      if (nota) setTextoNota("");
       else setTextoResposta("");
-      cliente.invalidateQueries({ queryKey: ["mensagens", conversaId] });
+      const provisoria: Mensagem = {
+        id: -Date.now(), tipo: nota ? "NOTA" : "SAIDA", texto, origem: "humano", usuarioId: usuario?.id ?? null,
+        autor: usuario?.nome ?? null, opcoes: null, envioPendente: null, entrega: null, criadaEm: new Date().toISOString(),
+      };
+      cliente.setQueryData<Mensagem[]>(["mensagens", conversaId], (atual = []) => [...atual, provisoria]);
     },
+    onError: (_, dados) => {
+      if (dados.nota) setTextoNota(dados.texto);
+      else setTextoResposta(dados.texto);
+    },
+    onSuccess: () => {
+      setEnviado(true);
+      setTimeout(() => setEnviado(false), 900);
+    },
+    onSettled: () => cliente.invalidateQueries({ queryKey: ["mensagens", conversaId] }),
   });
   const sugestoes = texto.startsWith("/") ? respostas.filter((r) => r.atalho.startsWith(texto.slice(1))) : [];
 
@@ -333,10 +364,10 @@ function Compositor({ conversaId, podeResponder, rascunhoIA }: {
         </ul>
       )}
       <div className="mb-2 flex gap-2 text-xs">
-        <button type="button" disabled={!podeResponder} onClick={() => setModoNota(false)} className={`rounded px-2 py-1 ${!modoNota ? "bg-marca/10 font-medium text-marca" : "text-stone-500"} disabled:opacity-40`}>
+        <button type="button" disabled={!podeResponder} onClick={() => setModoNota(false)} className={`rounded-lg px-3 py-2 ${!modoNota ? "bg-marca/10 font-medium text-marca" : "text-stone-500"} disabled:opacity-40`}>
           Responder
         </button>
-        <button type="button" onClick={() => setModoNota(true)} className={`flex items-center gap-1 rounded px-2 py-1 ${modoNota ? "bg-amber-100 font-medium text-amber-800" : "text-stone-500"}`}>
+        <button type="button" onClick={() => setModoNota(true)} className={`flex items-center gap-1 rounded-lg px-3 py-2 ${modoNota ? "bg-amber-100 font-medium text-amber-800" : "text-stone-500"}`}>
           <Icone nome="nota" className="h-3.5 w-3.5" /> Nota interna
         </button>
         {!podeResponder && <span className="ml-auto self-center text-stone-400">Assuma a conversa para responder ao cliente</span>}
@@ -356,7 +387,7 @@ function Compositor({ conversaId, podeResponder, rascunhoIA }: {
           }}
         />
         <button className="botao self-end" disabled={enviar.isPending || !texto.trim()} aria-label="Enviar">
-          <Icone nome="enviar" className="h-4 w-4" />
+          <IconeTroca nome="enviar" alternativo="ok" ativo={enviado} className="h-4 w-4" />
         </button>
       </div>
       {enviar.error && <p className="mt-1 text-xs text-red-600">{enviar.error.message}</p>}

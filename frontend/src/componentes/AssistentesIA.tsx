@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Confirmado from "./Confirmado";
+import Esqueleto from "./Esqueleto";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import Modal from "./Modal";
@@ -42,7 +44,7 @@ export default function AssistentesIA() {
   return (
     <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
       <h2 className="font-semibold">Assistentes de IA</h2>
-      {isPending && <p className="text-sm text-stone-500" role="status">Carregando assistentes…</p>}
+      {isPending && <Esqueleto rotulo="Carregando assistentes" />}
       {error && <p className="text-sm text-red-600" role="alert">{error.message}</p>}
       {!isPending && !error && (
         <>
@@ -134,7 +136,7 @@ function Editor({ assistente, assistentes, aoSalvar }: {
       <div className="flex flex-wrap items-center gap-3">
         <button className="botao" disabled={salvar.isPending}>Salvar assistente</button>
         {assistente && <button type="button" className="botao-leve" onClick={() => setConfirmar(true)}>Remover</button>}
-        {salvar.isSuccess && <span className="text-sm text-emerald-700" role="status">Salvo.</span>}
+        {salvar.isSuccess && <Confirmado texto="Salvo." />}
         {salvar.error && <span className="text-sm text-red-600" role="alert">{salvar.error.message}</span>}
       </div>
       {confirmar && (

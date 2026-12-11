@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 /** Área rolável com efeito elástico ao passar do começo ou do fim (rubber band), como no iOS.
  *  Só mexe no visual com a roda do mouse/trackpad; respeita "reduzir movimento". */
-export default function Elastico({ children, className = "" }: { children: ReactNode; className?: string }) {
+export default function Elastico({ children, className = "", principal = true }: { children: ReactNode; className?: string; principal?: boolean }) {
   const area = useRef<HTMLDivElement>(null);
   const miolo = useRef<HTMLDivElement>(null);
 
@@ -36,11 +36,12 @@ export default function Elastico({ children, className = "" }: { children: React
     };
   }, []);
 
+  const Elemento = principal ? "main" : "div";
   return (
-    <main ref={area} className={`${className} overscroll-contain`}>
+    <Elemento ref={area} className={`${className} overscroll-contain`}>
       <div ref={miolo} className="min-h-full will-change-transform">
         {children}
       </div>
-    </main>
+    </Elemento>
   );
 }

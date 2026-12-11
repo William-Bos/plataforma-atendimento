@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Esqueleto from "../componentes/Esqueleto";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { usePode } from "../lib/permissoes";
@@ -53,7 +54,7 @@ export default function AgendaPage() {
       </form>
       <section className="space-y-3">
         <h2 className="font-medium">Próximos horários</h2>
-        {isPending && <p className="text-sm text-stone-500" role="status">Carregando agenda…</p>}
+        {isPending && <Esqueleto linhas={4} rotulo="Carregando agenda" />}
         {(error || alterar.error) && <p className="text-sm text-red-600" role="alert">{(error || alterar.error)?.message}</p>}
         {data?.length === 0 && <p className="text-sm text-stone-500">Nenhum horário aberto.</p>}
         {data?.map((horario) => (

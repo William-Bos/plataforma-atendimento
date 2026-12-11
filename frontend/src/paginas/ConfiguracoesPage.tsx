@@ -209,7 +209,7 @@ function AjustesWhatsApp() {
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button className="botao-leve" disabled={salvar.isPending}>Salvar envio</button>
-        {salvar.isSuccess && <span className="text-sm text-emerald-700" role="status">Salvo.</span>}
+        {salvar.isSuccess && <Confirmado texto="Salvo." />}
         {salvar.error && <span className="text-sm text-red-600" role="alert">{salvar.error.message}</span>}
       </div>
     </form>

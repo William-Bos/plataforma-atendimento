@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Esqueleto from "../componentes/Esqueleto";
 import { useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -44,7 +45,7 @@ export default function RelatoriosPage() {
         <label><span className="rotulo">Fim</span><input className="campo" type="date" name="fim" defaultValue={fim} required /></label>
         <button className="botao">Aplicar período</button>
       </form>
-      {relatorio.isPending && <p className="text-sm text-stone-500" role="status">Carregando relatório…</p>}
+      {relatorio.isPending && <Esqueleto linhas={5} rotulo="Carregando relatório" />}
       {relatorio.error && <p className="text-sm text-red-600" role="alert">{relatorio.error.message}</p>}
       {dados && (
         <>

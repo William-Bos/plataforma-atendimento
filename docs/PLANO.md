@@ -101,3 +101,13 @@ Duas sessões fizeram o mesmo reforço ao mesmo tempo; ficou a versão de `bd77e
 - "Repita a senha" também no cadastro da equipe.
 - Content-Security-Policy e HSTS no nginx.
 Pontos de atenção: `/api/eu/2fa/iniciar` não pede a senha (quem roubar uma sessão aberta pode ligar o autenticador, mas a gestão agora consegue remover); sem `IA_CHAVE_CRIPTOGRAFIA`, o segredo do autenticador é cifrado com chave derivada do endereço do banco (o instalar.sh sempre gera a chave); o bloqueio por e-mail permite que alguém trave a conta de outra pessoa por 15 min errando a senha de propósito.
+
+### Design: princípios aplicados (11/12/2026)
+Base criada pela sessão da nuvem (`Confirmado`, `IconeTroca`, `Elastico`, classes em `index.css`). Aplicado no resto do painel:
+- Pulso de sucesso (`Confirmado`) em todo "Salvo" (configurações, IA, base de conhecimento, memória, WhatsApp Oficial, campanhas, avaliação de resposta).
+- Troca de ícone com desfoque: botão Enviar vira ✓ por 0,9 s depois do envio.
+- Elástico ao passar das bordas: lista de conversas e mensagens (`Elastico principal={false}` para não repetir `<main>`).
+- Foco por etapas: janelas (`Modal`) entram com animação, fundo desfocado, fecham com Esc e têm `role="dialog"`.
+- Fitts: botões só de ícone com alvo de 40 px (`.alvo`): fechar janela, sair, 👍/👎; Responder/Nota maiores.
+- Hick: no cabeçalho da conversa fica uma ação principal (Assumir ou Transferir); Devolver, Modelo do WhatsApp e Encerrar ficam em "Mais".
+- Doherty (< 400 ms): mensagem aparece na hora (envio otimista, fica clara ao confirmar; volta para o campo se falhar) e esqueleto animado no lugar de "Carregando…".
