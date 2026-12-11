@@ -66,7 +66,8 @@ Postgres real no banco `plataforma_teste` (o conftest cria o esquema e limpa as 
 - Fase 2 (feito no código): Conecta com QR Code, sessão persistente, reconexão e troca de texto ligada ao atendimento existente. O pareamento com celular e a troca de mensagens reais ainda precisam ser validados. Ver `README.md` para ativação.
 - Fase 2 (feito no código): aviso de queda no atendimento, presença “digitando…” e intervalo configurável na Conecta. Trabalhador separado e Redis validados no Compose.
 - Fase 2 (feito no código): assistentes configuráveis e teste de texto com Groq, OpenAI compatível e Ollama. A API cifra a credencial com a chave da instalação, documentada no README. Os testes usam provedor simulado.
-- Fase 2 (falta): base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo, desempenho, licença Ed25519 offline e backup diário.
+- Fase 2 (feito no código): licença Ed25519 offline e backup diário do PostgreSQL. Ver emissão, ativação e restauração no README.
+- Fase 2 (falta): base de conhecimento FAQ/documentos/site com busca em português + pgvector, orientações com gatilho, memória de respostas 👍/👎, perguntas pendentes, aprender com a equipe, memória do cliente, teste de rascunho, copiloto, roteamento de modelo e desempenho.
 - Fase 3 (falta): bloco "Responder com IA"; edição Oficial (webhook Cloud API, envio, templates, configuração do número; túnel Cloudflare para testar local)
 - Fase 4: campanhas/importação, bloco de agenda, webhooks de saída/API/n8n, relatórios, botão de atualizar, modo multiempresa
 - Em aberto com William: nome do produto e das edições, licença mensal x vitalícia, chip de teste, conta Meta Business, chave Groq, cláusula de risco de banimento no contrato

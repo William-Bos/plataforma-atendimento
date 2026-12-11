@@ -74,6 +74,7 @@ class Empresa(Base):
     numeros_teste: Mapped[list[str]] = mapped_column(JSON, default=list)
     conecta_digitando: Mapped[bool] = mapped_column(Boolean, default=False)
     conecta_intervalo: Mapped[int] = mapped_column(Integer, default=1)
+    licenca_assinada: Mapped[str | None] = mapped_column(Text)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 

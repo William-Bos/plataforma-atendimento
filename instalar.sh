@@ -27,6 +27,9 @@ fi
 if ! grep -q '^IA_CHAVE_CRIPTOGRAFIA=.' .env; then
   printf '\nIA_CHAVE_CRIPTOGRAFIA=%s\n' "$(openssl rand -hex 32)" >> .env
 fi
+if ! grep -q '^LICENCA_INSTALACAO=.' .env; then
+  printf '\nLICENCA_INSTALACAO=%s\n' "$(openssl rand -hex 16)" >> .env
+fi
 chmod 600 .env
 
 PERFIS=(--profile producao)

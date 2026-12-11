@@ -53,6 +53,28 @@ O instalador gera `IA_CHAVE_CRIPTOGRAFIA` no `.env`. Em desenvolvimento, gere es
 
 Por padrão, **OpenAI compatível** usa `https://api.openai.com/v1`. Para outro servidor compatível, o responsável pela instalação define `IA_OPENAI_URL` com a URL HTTPS base. Para **Ollama**, define `IA_OLLAMA_URL` com a URL OpenAI compatível, incluindo `/v1`, acessível pela API.
 
+### Emitir e ativar licenças
+
+Na máquina do emissor, em `backend/`, rode `uv run python -m app.licenca_emissor gerar-chave /caminho/privado/chave.ed25519`. Guarde o arquivo da chave privada fora do repositório e das instalações dos clientes. Copie somente a chave pública exibida para `LICENCA_CHAVE_PUBLICA` no `.env` da instalação.
+
+O instalador gera `LICENCA_INSTALACAO`. Após subir o Compose, copie o identificador em **Configurações → Licença**. Emita o código com `uv run python -m app.licenca_emissor emitir /caminho/privado/chave.ed25519 ID AAAA-MM-DD conecta`. Para as duas edições, informe `conecta oficial`. O cliente cola o código no painel. A data informada é o último dia de validade em UTC.
+
+Com chave pública configurada, a licença pendente, inválida ou vencida pausa operações e envios e preserva a consulta e a renovação pela gestão.
+
+### Backup e restauração
+
+O perfil de produção mantém um backup diário do PostgreSQL no volume `backups_banco`. Os arquivos usam o formato customizado do `pg_dump`, nomes por data UTC e retenção de 14 dias. Para um backup imediato, rode `docker compose --profile producao run --rm backup agora`. Guarde cópias protegidas em outro local e preserve separadamente o `.env` e o volume `sessao_conecta` quando precisar recuperar chaves de IA, a identidade da instalação e a sessão do WhatsApp.
+
+Para testar a restauração, use um banco vazio com outro nome. Rode os comandos abaixo no servidor, substituindo a data do arquivo pela data exibida no backup.
+
+```bash
+docker compose --profile producao run --rm --entrypoint createdb backup plataforma_restauracao
+docker compose --profile producao run --rm --entrypoint pg_restore backup \
+  --no-owner --exit-on-error --dbname=plataforma_restauracao /backups/plataforma-AAAA-MM-DD.dump
+```
+
+Depois, consulte no banco de restauração uma conversa, um fluxo e a configuração de marca conhecidos.
+
 ## Telas
 
 | | |

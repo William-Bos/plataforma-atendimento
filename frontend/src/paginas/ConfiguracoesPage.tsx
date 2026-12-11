@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import AssistentesIA from "../componentes/AssistentesIA";
+import LicencaInstalacao from "../componentes/LicencaInstalacao";
 import { api } from "../lib/api";
 import type { Empresa, RespostaRapida } from "../lib/tipos";
 
@@ -95,6 +96,7 @@ export default function ConfiguracoesPage() {
         </div>
       </form>
       <ModoTeste />
+      <LicencaInstalacao />
       <WhatsApp />
       <AssistentesIA />
       <RespostasRapidas />

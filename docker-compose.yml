@@ -27,6 +27,8 @@ services:
       IA_CHAVE_CRIPTOGRAFIA: ${IA_CHAVE_CRIPTOGRAFIA:-}
       IA_OPENAI_URL: ${IA_OPENAI_URL:-https://api.openai.com/v1}
       IA_OLLAMA_URL: ${IA_OLLAMA_URL:-}
+      LICENCA_INSTALACAO: ${LICENCA_INSTALACAO:-}
+      LICENCA_CHAVE_PUBLICA: ${LICENCA_CHAVE_PUBLICA:-}
     networks: [default, avisos]
     depends_on:
       banco:
@@ -46,6 +48,8 @@ services:
       CONECTA_URL: http://conecta:3000
       CONECTA_TOKEN: ${CONECTA_TOKEN:-}
       REDIS_URL: redis://redis:6379
+      LICENCA_INSTALACAO: ${LICENCA_INSTALACAO:-}
+      LICENCA_CHAVE_PUBLICA: ${LICENCA_CHAVE_PUBLICA:-}
     networks: [default, avisos]
     depends_on:
       api:
@@ -73,6 +77,24 @@ services:
     volumes:
       - sessao_conecta:/sessao
 
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    profiles: [producao]
+    entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+    environment:
+      PGHOST: banco
+      PGDATABASE: plataforma
+      PGUSER: plataforma
+      PGPASSWORD: ${SENHA_BANCO:-troque-esta-senha}
+      PGCONNECT_TIMEOUT: "5"
+    volumes:
+      - ./scripts/backup.sh:/usr/local/bin/backup.sh:ro
+      - backups_banco:/backups
+    depends_on:
+      banco:
+        condition: service_healthy
+
   https:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -87,6 +109,7 @@ volumes:
   dados_banco:
   dados_caddy:
   sessao_conecta:
+  backups_banco:
 
 networks:
   avisos:

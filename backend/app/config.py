@@ -16,6 +16,8 @@ class Configuracao(BaseSettings):
     ia_chave_criptografia: str = ""
     ia_openai_url: str = "https://api.openai.com/v1"
     ia_ollama_url: str = ""
+    licenca_instalacao: str = ""
+    licenca_chave_publica: str = ""
 
 
 @lru_cache

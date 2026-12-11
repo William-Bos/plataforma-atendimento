@@ -42,7 +42,8 @@ Login e perfis, primeira configuração guiada, filas e distribuição, caixa em
 - [ ] Orientações com gatilho (rascunho/publicada), teste de rascunho
 - [ ] Memória de respostas aprovadas (👍/👎), perguntas pendentes, aprender com a equipe, memória do cliente
 - [ ] Copiloto do atendente (resumo e rascunho), roteamento de modelos, desempenho da IA
-- [ ] Licença assinada (Ed25519, offline) e backup diário do banco
+- [x] Licença Ed25519 offline por instalação, prazo e edição. Painel permite ativar e renovar. A gestão conserva acesso à consulta com licença pendente ou vencida.
+- [x] Backup diário no perfil de produção com retenção local. Um backup gerado em Docker foi restaurado em outro banco e o conteúdo foi conferido.
 
 ### Fase 3: Oficial + construtor de automações
 - [x] Motor de automações (backend): gatilhos, público por número/etiqueta, condição, loop, variáveis, esperar, etiquetar, webhook, transferir, encerrar — ver `docs/AUTOMACOES.md`

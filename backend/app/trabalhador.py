@@ -9,18 +9,21 @@ from app.canais.conecta import enviar_pendentes
 from app.db import FabricaSessao
 from app.servicos.atendimento import Atendimento
 from app.servicos.fluxos import retomar_esperas
+from app.servicos.licenca import operacao_liberada
 from app.tempo_real import avisar
 
 registro = logging.getLogger(__name__)
 
 
 def _retomar_esperas() -> None:
+    if not operacao_liberada():
+        return
     with FabricaSessao() as sessao:
         retomar_esperas(Atendimento(sessao))
 
 
 def _enviar_pendentes() -> None:
-    if enviar_pendentes():
+    if operacao_liberada("conecta") and enviar_pendentes():
         avisar({"tipo": "mensagem"})
 
 
