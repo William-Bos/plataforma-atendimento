@@ -20,7 +20,7 @@ def test_papel_libera_so_o_que_foi_marcado(cliente, gestor):
     h = _pessoa_com_papel(cliente, gestor, papel)
     eu = cliente.get("/api/eu", headers=h).json()
     assert set(eu["permissoes"]) == {"relatorios", "conversas_todas"}
-    assert cliente.get("/api/relatorios", headers=h).status_code == 200
+    assert cliente.get("/api/relatorios?inicio=2026-01-01&fim=2026-01-31", headers=h).status_code == 200
     # o que o papel não liberou continua fechado
     assert cliente.get("/api/agenda/horarios", headers=h).status_code == 403
     assert cliente.put("/api/empresa", headers=h, json={}).status_code == 403
@@ -31,7 +31,7 @@ def test_papel_libera_so_o_que_foi_marcado(cliente, gestor):
 def test_atendente_sem_papel_nao_ve_relatorios(cliente, gestor):
     ana = criar_atendente(cliente, gestor, "Ana Lima", "ana@sorrisopleno.com.br", [1])
     assert cliente.get("/api/eu", headers=ana["h"]).json()["permissoes"] == []
-    assert cliente.get("/api/relatorios", headers=ana["h"]).status_code == 403
+    assert cliente.get("/api/relatorios?inicio=2026-01-01&fim=2026-01-31", headers=ana["h"]).status_code == 403
 
 
 def test_quem_gerencia_equipe_nao_vira_administrador(cliente, gestor):

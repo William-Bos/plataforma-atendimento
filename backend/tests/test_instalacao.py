@@ -37,7 +37,7 @@ def test_atendente_nao_configura(cliente, gestor):
 
 
 def test_gestor_muda_marca(cliente, gestor):
-    dados = cliente.get("/api/empresa").json() | {"nome": "Sorriso Pleno", "corPrimaria": "#7c3aed"}
+    dados = cliente.get("/api/empresa").json() | {"nome": "Sorriso Pleno", "corPrimaria": "#7c3aed", "inatividadeMinutos": 30}
     assert cliente.put("/api/empresa", headers=gestor, json=dados).status_code == 200
     assert cliente.get("/api/empresa").json()["corPrimaria"] == "#7c3aed"
 
