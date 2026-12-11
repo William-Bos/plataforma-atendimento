@@ -10,6 +10,7 @@ from app.db import FabricaSessao
 from app.dependencias import usuario_pelo_token
 from app.rotas import (
     acesso,
+    agenda,
     aprendizado,
     cadastros,
     conecta,
@@ -49,7 +50,8 @@ app.add_middleware(CORSMiddleware, allow_origins=configuracao().origens_cors.spl
                    allow_methods=["*"], allow_headers=["*"])
 
 for modulo in (
-    acesso, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, licenca, oficial, simulador,
+    acesso, agenda, aprendizado, cadastros, conecta, conhecimento, conversas, equipe, fluxos, ia, licenca, oficial,
+    simulador,
 ):
     app.include_router(modulo.rotas)
 

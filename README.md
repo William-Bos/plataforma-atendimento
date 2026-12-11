@@ -97,6 +97,10 @@ docker compose --profile producao run --rm --entrypoint pg_restore backup \
 
 Depois, consulte no banco de restauração uma conversa, um fluxo e a configuração de marca conhecidos.
 
+### Agendar pelo atendimento
+
+A gestão abre horários na tela **Agenda** no fuso da empresa. Use o bloco **Agenda** em uma automação para mostrar vagas ao contato e conecte os caminhos de confirmação e indisponibilidade. No caminho de confirmação, as variáveis `{{agenda_horario}}` e `{{agenda_id}}` identificam a escolha. O gestor pode reagendar ou cancelar reservas no painel.
+
 ## Telas
 
 | | |

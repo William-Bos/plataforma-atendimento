@@ -36,6 +36,7 @@ export default function Layout() {
     { para: "/", nome: "Atendimento", icone: "conversas", contador: naoLidas },
     { para: "/automacoes", nome: "Automações", icone: "automacoes" },
     { para: "/contatos", nome: "Contatos", icone: "contatos" },
+    { para: "/agenda", nome: "Agenda", icone: "agenda", gestao: true },
     { para: "/equipe", nome: "Equipe e filas", icone: "equipe" },
     { para: "/configuracoes", nome: "Configurações", icone: "ajustes", gestao: true },
     { para: "/testar", nome: "Testar como cliente", icone: "celular" },

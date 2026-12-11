@@ -269,6 +269,27 @@ class Mensagem(Base):
     usuario: Mapped[Usuario | None] = relationship()
 
 
+class HorarioAgenda(Base):
+    __tablename__ = "horario_agenda"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recurso: Mapped[str] = mapped_column(String(100))
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    fim: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ReservaAgenda(Base):
+    __tablename__ = "reserva_agenda"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    horario_id: Mapped[int] = mapped_column(ForeignKey("horario_agenda.id"))
+    contato_id: Mapped[int] = mapped_column(ForeignKey("contato.id"))
+    conversa_id: Mapped[int | None] = mapped_column(ForeignKey("conversa.id", ondelete="SET NULL"))
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    cancelada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AprendizadoIA(Base):
     __tablename__ = "aprendizado_ia"
 

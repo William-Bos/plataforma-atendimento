@@ -1,6 +1,6 @@
 export type TipoBloco =
   | "inicio" | "mensagem" | "responder_ia" | "botoes" | "pergunta" | "condicao" | "loop" | "esperar"
-  | "definir_variavel" | "etiquetar" | "webhook" | "transferir_fila" | "encerrar" | "fim";
+  | "definir_variavel" | "etiquetar" | "webhook" | "agenda" | "transferir_fila" | "encerrar" | "fim";
 
 export interface Regra {
   variavel: string;
@@ -68,6 +68,7 @@ export interface DefinicaoBloco {
 export const BLOCOS: DefinicaoBloco[] = [
   { tipo: "mensagem", nome: "Mensagem", grupo: "Conversa", cor: "bg-sky-600", descricao: "Envia um texto ao cliente.", padrao: () => ({ texto: "" }) },
   { tipo: "responder_ia", nome: "Responder com IA", grupo: "Conversa", cor: "bg-violet-600", descricao: "Gera uma resposta usando um assistente e a base de conhecimento.", padrao: () => ({ assistente_id: null, pergunta: "{{mensagem}}", exigir_fontes: true }) },
+  { tipo: "agenda", nome: "Agenda", grupo: "Conversa", cor: "bg-teal-700", descricao: "Oferece horários disponíveis e confirma a opção escolhida.", padrao: () => ({ texto: "Qual horário você prefere?", recurso: "" }) },
   { tipo: "botoes", nome: "Botões", grupo: "Conversa", cor: "bg-sky-600", descricao: "Pergunta com opções; cada opção segue um caminho.", padrao: () => ({ texto: "", opcoes: [{ id: "op1", texto: "Opção 1" }, { id: "op2", texto: "Opção 2" }] }) },
   { tipo: "pergunta", nome: "Pergunta", grupo: "Conversa", cor: "bg-sky-600", descricao: "Pergunta e guarda a resposta numa variável.", padrao: () => ({ texto: "", variavel: "resposta", validacao: "nenhuma" }) },
   { tipo: "condicao", nome: "Condição", grupo: "Lógica", cor: "bg-violet-600", descricao: "Se… então… senão, com uma ou mais regras.", padrao: () => ({ combinador: "e", regras: [{ variavel: "", operador: "igual", valor: "" }] }) },
@@ -99,6 +100,7 @@ export function saidasDoBloco(tipo: TipoBloco, dados: DadosBloco): [string, stri
     case "loop": return [["corpo", "repetir"], ["fim", "depois"]];
     case "webhook": return [["ok", "deu certo"], ["erro", "deu erro"]];
     case "responder_ia": return [["ok", "respondeu"], ["sem_contexto", "sem fonte"], ["erro", "falha"]];
+    case "agenda": return [["ok", "reservou"], ["indisponivel", "indisponível"]];
     default: return [];
   }
 }
@@ -111,13 +113,14 @@ export const OPERADORES: [string, string][] = [
 
 export const VARIAVEIS_PADRAO = [
   "nome", "contato.nome", "telefone", "contato.email", "contato.etiquetas", "mensagem", "opcao", "repeticao",
-  "hora", "dia_semana", "horario_comercial", "empresa", "canal",
+  "hora", "dia_semana", "horario_comercial", "empresa", "canal", "agenda_horario", "agenda_id",
 ];
 
 export function resumo(tipo: TipoBloco, d: DadosBloco): string {
   switch (tipo) {
     case "mensagem": case "botoes": case "pergunta": return d.texto || "Sem texto";
     case "responder_ia": return d.pergunta || "Sem pergunta";
+    case "agenda": return d.recurso || "Todos os recursos";
     case "condicao": return (d.regras ?? []).map((r: Regra) => `${r.variavel || "?"} ${OPERADORES.find((o) => o[0] === r.operador)?.[1] ?? ""} ${r.valor}`).join(d.combinador === "ou" ? " OU " : " E ") || "Sem regras";
     case "loop": return d.modo === "enquanto" ? "Enquanto a regra for verdadeira" : `Repetir ${d.vezes} vezes`;
     case "definir_variavel": return `${d.variavel || "?"} ${d.operacao === "somar" ? "+=" : "="} ${d.valor}`;

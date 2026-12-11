@@ -17,9 +17,9 @@ from zoneinfo import ZoneInfo
 import httpx
 from sqlalchemy import select
 
-from app.modelos import AssistenteIA, Conversa, EstadoConversa, EventoConversa, Fila, Fluxo, TipoCanal
+from app.modelos import AssistenteIA, Conversa, EstadoConversa, EventoConversa, Fila, Fluxo, HorarioAgenda, TipoCanal
 from app.relogio import agora
-from app.servicos import assistentes, ia, memoria_ia
+from app.servicos import agenda, assistentes, ia, memoria_ia
 from app.servicos.horario import DIAS, dentro_do_horario
 
 MAX_PASSOS = 200  # trava contra loops sem fim em uma única rodada
@@ -34,6 +34,7 @@ SAIDAS = {
     "inicio": lambda d: ["padrao"],
     "mensagem": lambda d: ["padrao"],
     "responder_ia": lambda d: ["ok", "sem_contexto", "erro"],
+    "agenda": lambda d: ["ok", "indisponivel"],
     "botoes": lambda d: [o["id"] for o in d.get("opcoes", [])] + ["outro"],
     "pergunta": lambda d: ["ok", "invalido"],
     "condicao": lambda d: ["sim", "nao"],
@@ -155,7 +156,7 @@ NOMES = {
     "botoes": "Botões", "pergunta": "Pergunta",
     "condicao": "Condição", "loop": "Repetição", "esperar": "Esperar", "definir_variavel": "Variável",
     "etiquetar": "Etiqueta", "webhook": "Webhook", "transferir_fila": "Transferir para fila",
-    "encerrar": "Encerrar", "fim": "Fim",
+    "agenda": "Agenda", "encerrar": "Encerrar", "fim": "Fim",
 }
 
 
@@ -320,6 +321,9 @@ class Motor:
             return  # em espera de tempo: a mensagem do contato não anda o fluxo
         estado, dados = self._estado(conversa), no.get("dados") or {}
         estado["variaveis"]["mensagem"] = texto
+        if no["tipo"] == "agenda":
+            saida = self._escolher_horario(conversa, estado, texto)
+            return self._andar(conversa, fluxo, grafo, self._proximo(grafo, no["id"], saida), texto)
         if no["tipo"] == "botoes":
             escolhida = self._opcao(dados.get("opcoes", []), texto)
             if escolhida is None:
@@ -385,6 +389,10 @@ class Motor:
                 no_id = self._proximo(grafo, no_id, saida)
                 if no_id is None and saida != "ok":
                     self.a._enviar(conversa, "Não consegui responder a essa pergunta agora.", "bot")
+            elif tipo == "agenda":
+                if self._oferecer_horarios(conversa, dados):
+                    return
+                no_id = self._proximo(grafo, no_id, "indisponivel")
             elif tipo == "botoes":
                 self.a._enviar(conversa, self._texto(conversa, dados["texto"]), "bot", opcoes=dados.get("opcoes"))
                 return
@@ -453,6 +461,41 @@ class Motor:
             modelo=resposta.modelo, provedor=resposta.provedor, duracao_ms=resposta.duracao_ms,
             reserva=resposta.reserva,
         )
+        return "ok"
+
+    def _texto_horario(self, horario: HorarioAgenda) -> str:
+        momento = horario.inicio.astimezone(ZoneInfo(self.a.empresa().fuso))
+        return f"{momento:%d/%m/%Y %H:%M} · {horario.recurso}"
+
+    def _oferecer_horarios(self, conversa: Conversa, dados: dict) -> bool:
+        recurso = self._texto(conversa, str(dados.get("recurso") or "")).strip()
+        horarios = agenda.disponiveis(self.s, recurso, limite=5)
+        if not horarios:
+            return False
+        opcoes = [{"id": f"horario_{horario.id}", "texto": self._texto_horario(horario)} for horario in horarios]
+        estado = self._estado(conversa)
+        estado["agenda"] = opcoes
+        conversa.fluxo_estado = estado
+        cabecalho = self._texto(conversa, str(dados.get("texto") or "Qual horário você prefere?"))
+        linhas = "\n".join(f"{i}. {opcao['texto']}" for i, opcao in enumerate(opcoes, start=1))
+        self.a._enviar(conversa, f"{cabecalho}\n\n{linhas}", "bot", opcoes=opcoes)
+        return True
+
+    def _escolher_horario(self, conversa: Conversa, estado: dict, texto: str) -> str:
+        opcoes = estado.pop("agenda", [])
+        conversa.fluxo_estado = estado
+        escolhida = self._opcao(opcoes, texto)
+        if not escolhida:
+            return "indisponivel"
+        horario_id = int(escolhida["id"].removeprefix("horario_"))
+        if conversa.canal.tipo != TipoCanal.SIMULADO:
+            try:
+                agenda.reservar(self.s, horario_id, conversa.contato_id, conversa.id)
+            except agenda.ErroAgenda:
+                return "indisponivel"
+        estado["variaveis"]["agenda_id"] = str(horario_id)
+        estado["variaveis"]["agenda_horario"] = escolhida["texto"]
+        conversa.fluxo_estado = estado
         return "ok"
 
     def _loop(self, conversa: Conversa, grafo: dict, no: dict) -> str | None:

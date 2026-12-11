@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./componentes/Layout";
 import { api } from "./lib/api";
 import { useEmpresa, useSessao } from "./lib/sessao";
+import AgendaPage from "./paginas/AgendaPage";
 import AutomacoesPage from "./paginas/AutomacoesPage";
 import EditorFluxoPage from "./paginas/EditorFluxoPage";
 import AtendimentoPage from "./paginas/AtendimentoPage";
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="automacoes" element={<AutomacoesPage />} />
         <Route path="automacoes/:id" element={<EditorFluxoPage />} />
         <Route path="contatos" element={<ContatosPage />} />
+        <Route path="agenda" element={<AgendaPage />} />
         <Route path="equipe" element={<EquipePage />} />
         <Route path="configuracoes" element={<ConfiguracoesPage />} />
         <Route path="testar" element={<SimuladorPage />} />

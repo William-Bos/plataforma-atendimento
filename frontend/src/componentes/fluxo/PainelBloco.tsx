@@ -74,6 +74,13 @@ function Campos({ tipo, dados, mudar }: { tipo: TipoBloco; dados: DadosBloco; mu
   switch (tipo) {
     case "mensagem":
       return <Texto rotulo="Texto" valor={dados.texto} aoMudar={(texto) => mudar({ texto })} dica={DICA} />;
+    case "agenda":
+      return (
+        <div className="space-y-3">
+          <Texto rotulo="Texto de apresentação" valor={dados.texto} aoMudar={(texto) => mudar({ texto })} />
+          <Linha rotulo="Recurso ou serviço (opcional)" valor={dados.recurso} aoMudar={(recurso) => mudar({ recurso })} />
+        </div>
+      );
     case "responder_ia":
       return (
         <div className="space-y-3">
